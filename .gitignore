@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+out/
+out-*/
+temp_logs/
+*.bin
+*.elf
+*.map
+*.o
+zh_cn/zh_cn_fonts.c
+zh_cn/zh_cn_patch.c
+zh_cn/zh_cn_types.h
+zh_cn/zh_cn_mon_gz.h

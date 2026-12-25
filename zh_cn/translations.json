@@ -1,0 +1,1307 @@
+{
+  "fmt": [
+    [
+      "%u min",
+      "%u 分钟"
+    ],
+    [
+      "%u of %u flushes complete",
+      "已冲洗 %u/%u 次"
+    ],
+    [
+      "Brew curve · %u step%s",
+      "萃取曲线 %u 步%.0s"
+    ],
+    [
+      "Connecting to %s...",
+      "正在连接 %s..."
+    ],
+    [
+      "Exit  %s",
+      "结束 %s"
+    ],
+    [
+      "Exit  %u g",
+      "结束 %u g"
+    ],
+    [
+      "Flush %u of %u",
+      "冲洗 %u/%u"
+    ],
+    [
+      "Level %u",
+      "第 %u 档"
+    ],
+    [
+      "Limit  %u bar",
+      "上限 %u bar"
+    ],
+    [
+      "Paired with %s",
+      "已配对 %s"
+    ],
+    [
+      "Pause · %u s",
+      "暂停 · %u s"
+    ],
+    [
+      "Shot #%u",
+      "萃取 #%u"
+    ],
+    [
+      "Soak  %u.%u ml/s",
+      "浸润 %u.%u ml/s"
+    ],
+    [
+      "Step %d of %d",
+      "步骤 %d/%d"
+    ],
+    [
+      "Step %u/%u",
+      "步骤 %u/%u"
+    ],
+    [
+      "Step %u/%u · last",
+      "步骤 %u/%u 最后"
+    ],
+    [
+      "You already have %d profiles, delete one first",
+      "已有 %d 个方案，请先删除一个"
+    ],
+    [
+      "above this profile's %d bar limit",
+      "超过方案上限 %d bar"
+    ],
+    [
+      "curve %u/%u",
+      "曲线%u/%u"
+    ],
+    [
+      "curve, %u step%s",
+      "曲线 %u 步%.0s"
+    ],
+    [
+      "left of %us",
+      "剩余 / 共 %us"
+    ],
+    [
+      "now %d°",
+      "当前 %d°"
+    ],
+    [
+      "of %s %s",
+      "共 %s %s"
+    ],
+    [
+      "the %d g target ends the shot first",
+      "达到 %d g 将提前结束萃取"
+    ]
+  ],
+  "static": [
+    [
+      " · auto",
+      " · 自动"
+    ],
+    [
+      "+  Import",
+      "+  导入"
+    ],
+    [
+      "+  New profile",
+      "+  新建方案"
+    ],
+    [
+      "About this firmware",
+      "关于本固件"
+    ],
+    [
+      "Activated",
+      "已激活"
+    ],
+    [
+      "Activation required",
+      "需要激活"
+    ],
+    [
+      "Add back original profiles",
+      "恢复预设萃取方案"
+    ],
+    [
+      "All original profiles are already in your list",
+      "所有原厂方案均已在列表中"
+    ],
+    [
+      "Anyone with the link or code can view it on the project website or import it on another machine. Nothing in it identifies your machine. Shared shots can't be deleted.",
+      "任何获得链接或代码的人都能在项目网站查看此记录，或将其导入其他机器。记录不含本机标识。分享后无法删除。"
+    ],
+    [
+      "Auto",
+      "自动"
+    ],
+    [
+      "Auto brew",
+      "自动萃取"
+    ],
+    [
+      "Auto-connect",
+      "自动连接"
+    ],
+    [
+      "Auto-off",
+      "自动关机"
+    ],
+    [
+      "Backflush with blind basket",
+      "用盲碗反冲洗"
+    ],
+    [
+      "Bloom",
+      "闷蒸"
+    ],
+    [
+      "Bluetooth Scale",
+      "蓝牙秤"
+    ],
+    [
+      "Bluetooth stays off",
+      "保持蓝牙关闭"
+    ],
+    [
+      "Boiler",
+      "锅炉"
+    ],
+    [
+      "Brew",
+      "萃取"
+    ],
+    [
+      "Brew mode",
+      "萃取模式"
+    ],
+    [
+      "Brew settings",
+      "萃取设置"
+    ],
+    [
+      "Brew temperature",
+      "萃取温度"
+    ],
+    [
+      "Brewing",
+      "萃取中"
+    ],
+    [
+      "Calibrate paddle",
+      "校准拨杆"
+    ],
+    [
+      "Cancel",
+      "取消"
+    ],
+    [
+      "Cannot start update mode right now\nRestart the machine and try again",
+      "暂时无法进入更新模式\n请重启机器后重试"
+    ],
+    [
+      "Check that the paddle\nreaches 0% and 100%",
+      "确认拨杆能达到\n0% 和 100%"
+    ],
+    [
+      "Checking for updates...",
+      "正在检查更新..."
+    ],
+    [
+      "Choose a network",
+      "选择网络"
+    ],
+    [
+      "Cleaning",
+      "清洁"
+    ],
+    [
+      "Coffee",
+      "咖啡"
+    ],
+    [
+      "Components",
+      "组件"
+    ],
+    [
+      "Connected",
+      "已连接"
+    ],
+    [
+      "Connecting...",
+      "连接中..."
+    ],
+    [
+      "Connection mode",
+      "连接模式"
+    ],
+    [
+      "Connects only to your paired scale",
+      "仅连接已配对的秤"
+    ],
+    [
+      "Connects to the nearest scale",
+      "连接最近的电子秤"
+    ],
+    [
+      "Couldn't check for updates\nCheck your Wi-Fi and try again\nReason: DNS",
+      "无法检查更新\n请检查 Wi-Fi 后重试\n原因：DNS"
+    ],
+    [
+      "Couldn't check for updates\nCheck your Wi-Fi and try again\nReason: TLS",
+      "无法检查更新\n请检查 Wi-Fi 后重试\n原因：TLS"
+    ],
+    [
+      "Couldn't check for updates\nPlease try again later\nReason: Cut short",
+      "无法检查更新\n请稍后重试\n原因：传输中断"
+    ],
+    [
+      "Couldn't check for updates\nPlease try again later\nReason: Not found",
+      "无法检查更新\n请稍后重试\n原因：未找到"
+    ],
+    [
+      "Couldn't check for updates\nPlease try again later\nReason: Refused",
+      "无法检查更新\n请稍后重试\n原因：请求被拒"
+    ],
+    [
+      "Couldn't check for updates\nPlease try again later\nReason: Signature",
+      "无法检查更新\n请稍后重试\n原因：签名异常"
+    ],
+    [
+      "Couldn't check for updates\nPlease try again later\nReason: Timeout",
+      "无法检查更新\n请稍后重试\n原因：超时"
+    ],
+    [
+      "Couldn't check for updates\nPlease try again later\nReason: Unsupported",
+      "无法检查更新\n请稍后重试\n原因：不支持"
+    ],
+    [
+      "Couldn't connect\nTry again\nReason: Join failed",
+      "无法连接\n请重试\n原因：接入失败"
+    ],
+    [
+      "Couldn't find that shot\nCheck the code and try again\nReason: Not found",
+      "未找到此记录\n请检查代码后重试\n原因：未找到"
+    ],
+    [
+      "Couldn't find this network\nCheck that it is in range\nReason: Network not found",
+      "未找到此网络\n请确认在信号范围内\n原因：网络未找到"
+    ],
+    [
+      "Couldn't import shot\nCheck your Wi-Fi and try again\nReason: DNS",
+      "无法导入记录\n请检查 Wi-Fi 后重试\n原因：DNS"
+    ],
+    [
+      "Couldn't import shot\nCheck your Wi-Fi and try again\nReason: TLS",
+      "无法导入记录\n请检查 Wi-Fi 后重试\n原因：TLS"
+    ],
+    [
+      "Couldn't import shot\nPlease try again later\nReason: Cut short",
+      "无法导入记录\n请稍后重试\n原因：传输中断"
+    ],
+    [
+      "Couldn't import shot\nPlease try again later\nReason: Refused",
+      "无法导入记录\n请稍后重试\n原因：请求被拒"
+    ],
+    [
+      "Couldn't import shot\nPlease try again later\nReason: Timeout",
+      "无法导入记录\n请稍后重试\n原因：超时"
+    ],
+    [
+      "Couldn't import this shot\nReason: Unsupported",
+      "无法导入此记录\n原因：不支持"
+    ],
+    [
+      "Couldn't install this update\nPlease try again later\nReason: Install failed",
+      "无法安装此更新\n请稍后重试\n原因：安装失败"
+    ],
+    [
+      "Couldn't install update\nCheck your Wi-Fi and try again\nReason: DNS",
+      "无法安装更新\n请检查 Wi-Fi 后重试\n原因：DNS"
+    ],
+    [
+      "Couldn't install update\nCheck your Wi-Fi and try again\nReason: TLS",
+      "无法安装更新\n请检查 Wi-Fi 后重试\n原因：TLS"
+    ],
+    [
+      "Couldn't install update\nPlease try again later\nReason: Cut short",
+      "无法安装更新\n请稍后重试\n原因：传输中断"
+    ],
+    [
+      "Couldn't install update\nPlease try again later\nReason: Refused",
+      "无法安装更新\n请稍后重试\n原因：请求被拒"
+    ],
+    [
+      "Couldn't install update\nPlease try again later\nReason: Timeout",
+      "无法安装更新\n请稍后重试\n原因：超时"
+    ],
+    [
+      "Couldn't read the paddle",
+      "无法读取拨杆"
+    ],
+    [
+      "Couldn't save",
+      "保存失败"
+    ],
+    [
+      "Couldn't save this shot\nReason: Save failed",
+      "无法保存此记录\n原因：保存失败"
+    ],
+    [
+      "Couldn't search for networks\nTry again\nReason: Scan failed",
+      "无法搜索网络\n请重试\n原因：搜索失败"
+    ],
+    [
+      "Couldn't share shot\nCheck your Wi-Fi and try again\nReason: DNS",
+      "无法分享记录\n请检查 Wi-Fi 后重试\n原因：DNS"
+    ],
+    [
+      "Couldn't share shot\nCheck your Wi-Fi and try again\nReason: TLS",
+      "无法分享记录\n请检查 Wi-Fi 后重试\n原因：TLS"
+    ],
+    [
+      "Couldn't share shot\nPlease try again later\nReason: Cut short",
+      "无法分享记录\n请稍后重试\n原因：传输中断"
+    ],
+    [
+      "Couldn't share shot\nPlease try again later\nReason: Refused",
+      "无法分享记录\n请稍后重试\n原因：请求被拒"
+    ],
+    [
+      "Couldn't share shot\nPlease try again later\nReason: Signature",
+      "无法分享记录\n请稍后重试\n原因：签名异常"
+    ],
+    [
+      "Couldn't share shot\nThis shot couldn't be read\nReason: Unreadable",
+      "无法分享记录\n无法读取此记录\n原因：读取失败"
+    ],
+    [
+      "Couldn't share shot\nThis shot is too long to share\nReason: Too long",
+      "无法分享记录\n记录太长，无法分享\n原因：时长超限"
+    ],
+    [
+      "Couldn't verify this update\nPlease try again later\nReason: Checksum",
+      "无法验证此更新\n请稍后重试\n原因：校验失败"
+    ],
+    [
+      "Current profile",
+      "当前方案"
+    ],
+    [
+      "Curve finished",
+      "曲线完成"
+    ],
+    [
+      "Delete profile?",
+      "删除方案？"
+    ],
+    [
+      "Delete shot?",
+      "删除记录？"
+    ],
+    [
+      "Diagnostics",
+      "诊断"
+    ],
+    [
+      "Disconnecting...",
+      "正在断开..."
+    ],
+    [
+      "Disconnects and forgets it",
+      "断开并忘记此秤"
+    ],
+    [
+      "Display brightness",
+      "屏幕亮度"
+    ],
+    [
+      "Done",
+      "完成"
+    ],
+    [
+      "Downloading...",
+      "下载中..."
+    ],
+    [
+      "Drain boiler",
+      "锅炉排水"
+    ],
+    [
+      "Drip",
+      "滴水"
+    ],
+    [
+      "Edit curve",
+      "编辑曲线"
+    ],
+    [
+      "Empty the boiler",
+      "排空锅炉"
+    ],
+    [
+      "Empty the container.\nThen tap the play button to resume.",
+      "倒空容器。\n再轻触播放键继续。"
+    ],
+    [
+      "Ensure accurate paddle response",
+      "确保拨杆响应准确"
+    ],
+    [
+      "Enter code",
+      "输入激活码"
+    ],
+    [
+      "Enter the code from the sharing\nmachine or the web page",
+      "请输入分享设备\n或网页上的代码"
+    ],
+    [
+      "Enter your code",
+      "请输入激活码"
+    ],
+    [
+      "Fill the water tank with fresh water,\nor with water and descaler.\nPlace a container (at least 600 ml)\nunder the steam wand.\nCaution: hot water will come out.",
+      "水箱中加入清水，\n也可加入除垢剂。\n将至少 600 ml 的容器\n放在蒸汽棒下。\n小心热水喷出！"
+    ],
+    [
+      "Find networks",
+      "搜索网络"
+    ],
+    [
+      "Finds a scale nearby",
+      "搜索附近的电子秤"
+    ],
+    [
+      "Firmware update",
+      "固件更新"
+    ],
+    [
+      "Flow",
+      "流量"
+    ],
+    [
+      "Flush duration",
+      "冲洗时长"
+    ],
+    [
+      "Flush · descaler optional · 5 min",
+      "冲洗 · 可加除垢剂 · 5 分钟"
+    ],
+    [
+      "Flushing",
+      "冲洗中"
+    ],
+    [
+      "Forget network",
+      "忘记网络"
+    ],
+    [
+      "Forget network?",
+      "忘记网络？"
+    ],
+    [
+      "Group head",
+      "冲煮头"
+    ],
+    [
+      "Group head, boiler, steam wand",
+      "冲煮头、锅炉、蒸汽棒"
+    ],
+    [
+      "Head",
+      "冲煮头"
+    ],
+    [
+      "Hold to flush",
+      "长按冲洗"
+    ],
+    [
+      "Hot Water",
+      "热水"
+    ],
+    [
+      "Hot water",
+      "热水"
+    ],
+    [
+      "How bright the screen is",
+      "调节屏幕亮度"
+    ],
+    [
+      "If this keeps happening, the paddle\nsensor may need service.",
+      "若问题持续出现，\n请检修拨杆传感器。"
+    ],
+    [
+      "Import shot",
+      "导入记录"
+    ],
+    [
+      "Importing...",
+      "导入中..."
+    ],
+    [
+      "Info",
+      "关于"
+    ],
+    [
+      "Insert the blind basket and\nlock in the portafilter.\nBackflush a few times.\nWater only, use no cleaner.",
+      "装好盲碗，\n锁紧手柄。\n反冲洗几次。\n只用清水，勿加清洁剂。"
+    ],
+    [
+      "Install",
+      "安装"
+    ],
+    [
+      "Install .bin over Wi-Fi",
+      "通过 Wi-Fi 安装 .bin"
+    ],
+    [
+      "Installing...",
+      "安装中..."
+    ],
+    [
+      "It won't reconnect until you pair it again",
+      "重新配对后才能再次连接"
+    ],
+    [
+      "Join a different network",
+      "连接其他网络"
+    ],
+    [
+      "Join this Wi-Fi network on your phone",
+      "请用手机连接此 Wi-Fi"
+    ],
+    [
+      "Later",
+      "稍后"
+    ],
+    [
+      "Licenses and copyright notices",
+      "许可和版权声明"
+    ],
+    [
+      "Maintenance",
+      "维护"
+    ],
+    [
+      "Manual",
+      "手动"
+    ],
+    [
+      "Manual connect",
+      "手动连接"
+    ],
+    [
+      "Max brew pressure",
+      "最大萃取压力"
+    ],
+    [
+      "Max flow rate",
+      "最大流量"
+    ],
+    [
+      "Max pressure",
+      "最大压力"
+    ],
+    [
+      "Menu",
+      "菜单"
+    ],
+    [
+      "Move a profile up or down",
+      "上下移动方案"
+    ],
+    [
+      "Move it back down\nuntil it stops",
+      "将拨杆向下\n拨到底"
+    ],
+    [
+      "Move on when",
+      "进入下步条件"
+    ],
+    [
+      "Move the paddle back",
+      "请将拨杆归位"
+    ],
+    [
+      "Move the paddle left\nuntil it stops",
+      "将拨杆向左\n拨到底"
+    ],
+    [
+      "Move the paddle left until it stops,\nthen back down until it stops.",
+      "请将拨杆向左拨到底，\n再向下拨到底。"
+    ],
+    [
+      "Move the paddle to brew",
+      "拨动拨杆开始萃取"
+    ],
+    [
+      "Name profile",
+      "方案命名"
+    ],
+    [
+      "No answer from the server\nPlease try again later\nReason: Timeout",
+      "服务器未响应\n请稍后重试\n原因：超时"
+    ],
+    [
+      "No code came back\nPlease try again later\nReason: No code",
+      "未获取到代码\n请稍后重试\n原因：无代码"
+    ],
+    [
+      "No network saved",
+      "未保存网络"
+    ],
+    [
+      "No networks found\nOnly 2.4 GHz networks are shown",
+      "未找到网络\n仅显示 2.4 GHz 网络"
+    ],
+    [
+      "No room for more shots\nDelete or unstar a shot, then try again\nReason: Library full",
+      "记录已满\n删除记录或取消收藏后重试\n原因：记录库已满"
+    ],
+    [
+      "No scale",
+      "未连秤"
+    ],
+    [
+      "No scale connected",
+      "未连接电子秤"
+    ],
+    [
+      "No scale paired",
+      "未配对电子秤"
+    ],
+    [
+      "No tare",
+      "未去皮"
+    ],
+    [
+      "Not far enough",
+      "拨杆未到位"
+    ],
+    [
+      "Not while the machine has a fault",
+      "机器故障时无法操作"
+    ],
+    [
+      "Not while the machine is brewing",
+      "萃取时无法操作"
+    ],
+    [
+      "Nothing saved yet",
+      "尚未保存"
+    ],
+    [
+      "Off",
+      "关"
+    ],
+    [
+      "Open",
+      "开放"
+    ],
+    [
+      "Open the\nURL below",
+      "打开下方\n网址"
+    ],
+    [
+      "Original profiles",
+      "预设方案"
+    ],
+    [
+      "Paddle in control",
+      "拨杆控制"
+    ],
+    [
+      "Pair scale",
+      "配对电子秤"
+    ],
+    [
+      "Paired scale",
+      "已配对的秤"
+    ],
+    [
+      "Password",
+      "密码"
+    ],
+    [
+      "Paused",
+      "已暂停"
+    ],
+    [
+      "Please wait a moment\nThen try again\nReason: Busy",
+      "请稍候\n再重试\n原因：设备忙"
+    ],
+    [
+      "Please wait a moment\nThen try again\nReason: Too soon",
+      "请稍候\n再重试\n原因：操作过快"
+    ],
+    [
+      "Power Mode",
+      "功率模式"
+    ],
+    [
+      "Pre-infuse",
+      "预浸"
+    ],
+    [
+      "Pre-infusion",
+      "预浸"
+    ],
+    [
+      "Preheating",
+      "预热中"
+    ],
+    [
+      "Pressure",
+      "压力"
+    ],
+    [
+      "Profile",
+      "方案"
+    ],
+    [
+      "Profile name",
+      "方案名称"
+    ],
+    [
+      "Profiles",
+      "方案"
+    ],
+    [
+      "Ready to replay on this machine.",
+      "可在本机复现萃取。"
+    ],
+    [
+      "Reboot",
+      "重启"
+    ],
+    [
+      "Refilling boiler",
+      "锅炉补水中"
+    ],
+    [
+      "Remove curve",
+      "移除曲线"
+    ],
+    [
+      "Remove the portafilter.\nFill the water tank with fresh water only.\nDon't add detergent.\nPlace a container (at least 600 ml)\nunder the group head.\nCaution: hot water will come out.",
+      "取下手柄。\n水箱只加清水。\n勿加清洁剂。\n将至少 600 ml 的容器\n放在冲煮头下。\n小心热水喷出！"
+    ],
+    [
+      "Removes the saved password",
+      "将移除已保存的密码"
+    ],
+    [
+      "Rename shot",
+      "记录改名"
+    ],
+    [
+      "Reorder profiles",
+      "方案排序"
+    ],
+    [
+      "Replay ended",
+      "复现结束"
+    ],
+    [
+      "Replay finished",
+      "复现完成"
+    ],
+    [
+      "Restart the machine and try again.",
+      "请重启机器后重试。"
+    ],
+    [
+      "Scan\nunavailable",
+      "无法\n扫码"
+    ],
+    [
+      "Scan the code to open the update page in your browser",
+      "扫码在浏览器中打开更新页"
+    ],
+    [
+      "Scan to get this machine's\nactivation code",
+      "扫码获取本机\n激活码"
+    ],
+    [
+      "Scan to view on your phone\nEnter this code on another machine",
+      "手机扫码查看\n在另一台机器上输入此代码"
+    ],
+    [
+      "Searching for a scale...\nTurn it on near the machine,\nor use its pairing mode if it has one",
+      "正在搜索电子秤...\n请在咖啡机附近打开秤，\n若有配对模式，请开启。"
+    ],
+    [
+      "Searching for networks...",
+      "正在搜索网络..."
+    ],
+    [
+      "Secured",
+      "加密"
+    ],
+    [
+      "Send",
+      "发送"
+    ],
+    [
+      "Service",
+      "服务"
+    ],
+    [
+      "Set up Wi-Fi first\nIn the menu under Wi-Fi",
+      "请先设置 Wi-Fi\n进入菜单中的 Wi-Fi"
+    ],
+    [
+      "Share shot",
+      "分享记录"
+    ],
+    [
+      "Sharing...",
+      "分享中..."
+    ],
+    [
+      "Shot imported",
+      "已导入萃取记录"
+    ],
+    [
+      "Shot name",
+      "记录名称"
+    ],
+    [
+      "Shot replay",
+      "复现萃取"
+    ],
+    [
+      "Shots",
+      "记录"
+    ],
+    [
+      "Soak  high",
+      "浸润  高"
+    ],
+    [
+      "Soak  low",
+      "浸润  低"
+    ],
+    [
+      "Soak  medium",
+      "浸润  中"
+    ],
+    [
+      "Software update",
+      "软件更新"
+    ],
+    [
+      "Something went wrong\nRestart the machine and try again\nReason: Low memory",
+      "发生错误\n请重启机器后重试\n原因：内存不足"
+    ],
+    [
+      "Something went wrong\nRestart the machine and try again\nReason: No slot",
+      "发生错误\n请重启机器后重试\n原因：无可用分区"
+    ],
+    [
+      "Something went wrong\nRestart the machine and try again\nReason: No target",
+      "发生错误\n请重启机器后重试\n原因：无目标"
+    ],
+    [
+      "Something went wrong\nRestart the machine and try again\nReason: Write failed",
+      "发生错误\n请重启机器后重试\n原因：写入失败"
+    ],
+    [
+      "Steam",
+      "蒸汽"
+    ],
+    [
+      "Steam power",
+      "蒸汽功率"
+    ],
+    [
+      "Steam time",
+      "蒸汽时长"
+    ],
+    [
+      "Steam wand",
+      "蒸汽棒"
+    ],
+    [
+      "Steam, hot water and flush",
+      "蒸汽、热水和冲洗"
+    ],
+    [
+      "Step 1 next",
+      "下一步 1"
+    ],
+    [
+      "Step 1 of 2",
+      "步骤 1/2"
+    ],
+    [
+      "Step 2 of 2",
+      "步骤 2/2"
+    ],
+    [
+      "Stop cleaning?",
+      "停止清洁？"
+    ],
+    [
+      "Stopped at volume limit",
+      "达到水量上限"
+    ],
+    [
+      "Stopped by paddle",
+      "拨杆已停止萃取"
+    ],
+    [
+      "Stopped by scale",
+      "电子秤触发停止"
+    ],
+    [
+      "Stopped by tap",
+      "轻触停止"
+    ],
+    [
+      "Stopped, tank empty",
+      "水箱空，已停止"
+    ],
+    [
+      "Switches off when unused",
+      "闲置后自动关机"
+    ],
+    [
+      "Switching off",
+      "关机中"
+    ],
+    [
+      "Tap a profile to add it back",
+      "轻触方案即可恢复"
+    ],
+    [
+      "Tap to connect",
+      "轻触连接"
+    ],
+    [
+      "Tap to stop",
+      "轻触停止"
+    ],
+    [
+      "Target weight",
+      "目标重量"
+    ],
+    [
+      "Taring",
+      "去皮中"
+    ],
+    [
+      "Terms of this firmware",
+      "固件条款"
+    ],
+    [
+      "Test heaters, valves, sensors",
+      "测试加热器、阀门和传感器"
+    ],
+    [
+      "That code isn't right for this machine",
+      "此激活码与本机不符"
+    ],
+    [
+      "The boiler has been flushed.\nEmpty the container.",
+      "锅炉冲洗完成。\n请倒空容器。"
+    ],
+    [
+      "The steam wand has been flushed.\nEmpty the container.",
+      "蒸汽棒冲洗完成。\n请倒空容器。"
+    ],
+    [
+      "Third-party software",
+      "第三方软件"
+    ],
+    [
+      "Time",
+      "时间"
+    ],
+    [
+      "Try again",
+      "重试"
+    ],
+    [
+      "Turn off steam to start cleaning.",
+      "请先关闭蒸汽再开始清洁。"
+    ],
+    [
+      "Unpair scale",
+      "取消配对"
+    ],
+    [
+      "Unpair scale?",
+      "取消配对？"
+    ],
+    [
+      "Update available",
+      "有可用更新"
+    ],
+    [
+      "Update cancelled\nThe firmware wasn't changed",
+      "已取消更新\n固件未更改"
+    ],
+    [
+      "Update complete\nRebooting...",
+      "更新完成\n重启中..."
+    ],
+    [
+      "Update failed\nTry again",
+      "更新失败\n请重试"
+    ],
+    [
+      "Update firmware",
+      "更新固件"
+    ],
+    [
+      "Update installed\nRestarting...",
+      "更新已安装\n重启中..."
+    ],
+    [
+      "Updating firmware...\nThe machine reboots when done",
+      "正在更新固件...\n完成后机器会重启"
+    ],
+    [
+      "Water flush · 5 min",
+      "清水冲洗 · 5 分钟"
+    ],
+    [
+      "Weight",
+      "重量"
+    ],
+    [
+      "Wi-Fi connection lost\nTry again\nReason: Link lost",
+      "Wi-Fi 连接已断开\n请重试\n原因：连接中断"
+    ],
+    [
+      "Wrong Wi-Fi password",
+      "Wi-Fi 密码错误"
+    ],
+    [
+      "You'll have to start over next time (5 min)",
+      "下次需重新开始（5 分钟）"
+    ],
+    [
+      "Your machine is up to date",
+      "已是最新版本"
+    ],
+    [
+      "auto",
+      "自动"
+    ],
+    [
+      "auto, then paddle",
+      "自动转拨杆"
+    ],
+    [
+      "connected",
+      "已连接"
+    ],
+    [
+      "connecting",
+      "连接中"
+    ],
+    [
+      "curve stopped",
+      "曲线已停止"
+    ],
+    [
+      "disconnected",
+      "已断开"
+    ],
+    [
+      "ends on its duration · set it on the curve",
+      "按时长结束，请在曲线上设置"
+    ],
+    [
+      "finished",
+      "完成"
+    ],
+    [
+      "heater off",
+      "加热已关"
+    ],
+    [
+      "hold to flush",
+      "长按冲洗"
+    ],
+    [
+      "is back in your profiles",
+      "已恢复到方案列表"
+    ],
+    [
+      "level",
+      "档位"
+    ],
+    [
+      "minutes",
+      "分钟"
+    ],
+    [
+      "needs the scale · or the duration, first wins",
+      "需用秤，重量或时间先到为准"
+    ],
+    [
+      "no flow while paused",
+      "暂停时无水流"
+    ],
+    [
+      "no timer",
+      "不计时"
+    ],
+    [
+      "off",
+      "关"
+    ],
+    [
+      "or the duration, first wins",
+      "或到时结束，先到为准"
+    ],
+    [
+      "paddle",
+      "拨杆"
+    ],
+    [
+      "replay",
+      "复现"
+    ],
+    [
+      "replay, then paddle",
+      "复现转拨杆"
+    ],
+    [
+      "scale stop",
+      "秤控停止"
+    ],
+    [
+      "second",
+      "秒"
+    ],
+    [
+      "seconds",
+      "秒"
+    ],
+    [
+      "set by the target weight · or the duration",
+      "按目标重量或时长结束"
+    ],
+    [
+      "stays on",
+      "常开"
+    ],
+    [
+      "tank empty",
+      "水箱空"
+    ],
+    [
+      "tap stop",
+      "轻触停止"
+    ],
+    [
+      "tap to stop",
+      "轻触停止"
+    ],
+    [
+      "time",
+      "时间"
+    ],
+    [
+      "v0.23.0",
+      "v0.23.0 中文大字版"
+    ],
+    [
+      "volume limit",
+      "水量上限"
+    ],
+    [
+      "Manual Pressure",
+      "手动压力"
+    ],
+    [
+      "Manual Flow",
+      "手动流量"
+    ],
+    [
+      "Classic",
+      "经典意式"
+    ],
+    [
+      "Lever",
+      "拉杆萃取"
+    ],
+    [
+      "结束 time",
+      "按时间结束"
+    ],
+    [
+      "结束 weight",
+      "按液重结束"
+    ],
+    [
+      "结束 pressure",
+      "按压力结束"
+    ],
+    [
+      "结束 flow",
+      "按流速结束"
+    ],
+    [
+      "Exit time",
+      "按时间结束"
+    ],
+    [
+      "Exit  time",
+      "按时间结束"
+    ],
+    [
+      "Check the plug",
+      "请检查电源插头"
+    ],
+    [
+      "13 A or more",
+      "13 A 及以上"
+    ],
+    [
+      "Boiler and steam heaters take turns",
+      "锅炉与蒸汽加热器交替工作"
+    ],
+    [
+      "All three heaters may run at once",
+      "三路加热器可同时工作"
+    ],
+    [
+      "Steam not heating",
+      "蒸汽未加热"
+    ],
+    [
+      "Boiler not heating",
+      "锅炉未加热"
+    ],
+    [
+      "Group head not heating",
+      "冲煮头未加热"
+    ],
+    [
+      "Water tank empty",
+      "水箱缺水"
+    ],
+    [
+      "Power fault",
+      "电源故障"
+    ],
+    [
+      "Sensor fault",
+      "传感器故障"
+    ],
+    [
+      "Boiler overheating",
+      "锅炉过热"
+    ]
+  ],
+  "chars": "°·、。一三上下不与个中为也于交享亮人仅他代以件任会传位低何余作保信修倒候停先入共关其典内再写冲准几出分列删到制剂前剩力功加务动勿区单即厂压原去及反发取另只可台号同名后向含启命和咖响啡喷器因围固在址均垢声备复大太失头好始子字存安完容密对导将小少尚屏工左已常幕并序库应底度建开异式归当录得心忘忙快恢意感成或所手才打扫找护拉拒拨择持按排接控提插搜播操支收改放故文断新方无时明是显暂曲更替最有服未本机权杆束条柄查标校案档检棒模次款止正此步水求汽法洁洗活流测浏浸消润液清温源满滴激炉热煮版牙率现生用电的皮目盲看码确碗示秒秤称移稍空站符第签箱索紧线组经结络继续维编缺网置能自至节若范获菜萃蒸蓝藏补表被装要览触计认记许设证识诊试误请读调败超足路转软轻载辑输达过近进连送选通速都配重量钟链锁锅错键长门闭问闲间闷阀附限除障需页项预题验骤高！（），：？"
+}

@@ -1,0 +1,3038 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Oliware 实时控制台</title>
+<style>
+:root{
+  --bg:#000;--bg1:#0c0c0b;--bg2:#141413;--bg3:#1c1c1b;--bg-act:#211e18;
+  --fg:#f0ede6;--fg2:#999995;--fg3:#6d6c68;
+  --g:#dbbb7d;--b:#86d7f5;--mint:#8ad6bb;--coral:#ee9b7b;--lav:#cdaae2;--red:#f87171;--ok:#4ade80;
+  --l:1px solid #272726;--r:14px
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+#appShell{min-height:100vh;background:var(--bg);transform-origin:center top;transition:border-radius .25s ease;will-change:transform}
+#appDim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:35}
+.wrap{max-width:1080px;margin:0 auto;padding:0 48px 56px}
+@media(max-width:860px){.wrap{padding:0 16px 64px}}
+
+/* Header & Nav — Warm Obsidian + Gold prototype aesthetic */
+header.top{height:78px;border-bottom:var(--l);display:flex;align-items:center;gap:14px;color:var(--fg2);font-size:14px}
+.logo{display:inline-flex;align-items:center;gap:7px;font:700 32px/1 Impact,"Arial Narrow",-apple-system,sans-serif;letter-spacing:-.5px;color:#eee7db;padding-right:20px;border-right:var(--l);white-space:nowrap}
+.logo-sub{color:var(--fg2);font-size:14px;white-space:nowrap}
+@media(max-width:640px){.logo{font-size:24px;padding-right:12px}.logo-sub{display:none}}
+.sp-auto{margin-left:auto}
+.flex{display:flex;align-items:center;gap:12px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp{justify-content:space-between}
+
+.dot{width:8px;height:8px;border-radius:50%;background:#666560;display:inline-block;flex:none}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px #4ade8099}
+.dot.warn{background:var(--g)}
+.dot.err{background:var(--red)}
+
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:#191918;border:var(--l);font-size:13px;color:var(--fg2);white-space:nowrap;cursor:default}
+.pill.click{cursor:pointer;transition:border-color .18s,background .18s}
+.pill.click:hover{border-color:#44433f;background:#20201e}
+.pill.live{border-color:#264a32;color:var(--mint);background:#101c15}
+.pill.brew{border-color:#6e3a1c;color:var(--coral);background:#24150d}
+.pill.warn{border-color:#5a4620;color:var(--g);background:#201a0e}
+.pill.err{border-color:#7f1d1d;color:#fecaca;background:#2b1111}
+.fault-banner{display:none;align-items:center;gap:10px;margin:4px 0 14px;padding:10px 15px;border-radius:12px;background:#2a1212;border:1px solid #7f1d1d;color:#fecaca;font-size:14px;font-weight:500}
+.fault-banner.on{display:flex}
+
+nav.tabs{height:68px;display:flex;align-items:center;gap:36px;border-bottom:var(--l);overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button.tab{display:inline-flex;align-items:center;gap:8px;height:68px;padding:0 2px;border:0;border-bottom:3px solid transparent;background:none;color:var(--fg2);font-size:16px;font-weight:500;cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s}
+nav.tabs button.tab:hover{color:#ddd9d0}
+nav.tabs button.tab .mark{width:22px;height:22px;opacity:.75;transition:opacity .2s,transform .2s}
+nav.tabs button.tab.on{color:#fff;font-weight:600;border-bottom-color:var(--g)}
+nav.tabs button.tab.on .mark{opacity:1;transform:scale(1.04)}
+@media(max-width:640px){nav.tabs{gap:18px;height:56px}nav.tabs button.tab{height:56px;font-size:14px}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:500;border:0;border-radius:22px;color:var(--fg);background:#1c1c1b;padding:9px 16px;cursor:pointer;transition:opacity .15s,background .18s,transform .15s;white-space:nowrap}
+.btn:hover{background:#272725}
+.btn:active{opacity:.78;transform:scale(.98)}
+.btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+.btn.gold{color:#171309;background:var(--g);font-weight:600}
+.btn.gold:hover{background:#e3c68d}
+.btn.ivory{color:#141414;background:#ede9df;font-weight:600}
+.btn.dan{background:#2d1616;color:#fca5a5}
+.btn.dan:hover{background:#3d1d1d}
+.btn.sm{padding:6px 13px;font-size:13px}
+.btn .mark{width:19px;height:19px;flex:none}
+.btn .glyph{width:16px;height:16px;flex:none}
+.mark{width:28px;height:28px;flex:none;vertical-align:middle}
+.glyph{width:18px;height:18px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linejoin:round;stroke-linecap:round;flex:none}
+
+/* Section Headers */
+.pane{display:none}
+.pane.on{display:block}
+.sec-h{min-height:94px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 0 14px}
+.sec-h h1{margin:0;font-size:29px;font-weight:700;letter-spacing:-.4px}
+@media(max-width:640px){.sec-h{min-height:68px;padding:12px 0 10px}.sec-h h1{font-size:24px}}
+
+/* Live Dashboard — Dial + Chart */
+.live-grid{display:grid;grid-template-columns:414px 1fr;gap:44px;align-items:center;padding-top:10px}
+@media(max-width:940px){.live-grid{grid-template-columns:1fr;gap:26px}}
+.dial-wrap{position:relative;width:100%;max-width:414px;margin:0 auto;aspect-ratio:1/1}
+.dial-wrap svg{display:block;width:100%;height:100%}
+.dial-read{position:absolute;inset:0;pointer-events:none}
+.dial-q{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-size:14px;color:var(--fg2)}
+.dial-q p{margin:0 0 4px;font-size:14px;color:var(--fg2)}
+.dial-q b{font-size:30px;font-weight:700;color:var(--fg);letter-spacing:-.5px}
+.dial-q sub{font-size:14px;vertical-align:baseline;margin-left:3px;color:#b8b5ae}
+.dial-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+.dial-center i{font-style:normal;font-size:17px;font-weight:700;color:var(--g);display:block;margin-bottom:4px}
+.dial-center b{font:700 68px/1 Impact,"Arial Narrow",-apple-system,sans-serif;color:#f5f2eb;letter-spacing:.5px}
+.dial-center span{font-size:16px;color:var(--fg2);margin-left:3px}
+@media(max-width:480px){.dial-q p{font-size:12px}.dial-q b{font-size:24px}.dial-q sub{font-size:12px}.dial-center i{font-size:15px}.dial-center b{font-size:52px}}
+.dial-subbar{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+.right-panel{min-width:0}
+.scheme-k{font-size:14px;color:var(--fg2);margin:0 0 6px}
+.scheme-v{font:700 32px/1.15 Impact,"Arial Narrow",-apple-system,sans-serif;letter-spacing:.2px;margin:0 0 26px;color:#f2eee6;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.scheme-sel{background:#181817;border:var(--l);border-radius:18px;padding:6px 12px;font:500 13px/1.2 -apple-system,sans-serif;color:var(--fg);outline:none;cursor:pointer}
+.scheme-sel:focus{border-color:var(--g)}
+
+/* Chart Box */
+.cv-box{position:relative;background:#090908;border:var(--l);border-radius:var(--r);overflow:hidden}
+canvas.chart{width:100%;height:260px;display:block;touch-action:none}
+.scrub{font-size:12px;color:var(--fg2);padding:8px 12px;background:#111110;border-top:var(--l);display:flex;gap:10px;flex-wrap:wrap}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.lg{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;border:var(--l);background:#151514;color:var(--fg);cursor:pointer;user-select:none;transition:opacity .15s,border-color .15s}
+.lg:hover{border-color:#44433f}
+.lg.off{opacity:.35;text-decoration:line-through}
+.lg i{width:11px;height:2.5px;border-radius:2px;display:inline-block}
+.lg i.dash{background:transparent!important;border-top:2px dashed currentColor;height:0}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bdg{font-size:12px;padding:3px 9px;border-radius:999px;background:#181817;border:var(--l);color:var(--fg2)}
+.bdg.warn{background:#29160d;border-color:#7c3a1a;color:var(--coral)}
+.bdg.good{background:#102218;border-color:#235737;color:var(--mint)}
+
+/* Split Views (Shots & Settings) */
+.split{display:grid;grid-template-columns:336px 1fr;gap:0;min-height:520px}
+.split > aside{border-right:var(--l);padding-right:22px;max-height:70vh;overflow-y:auto;scrollbar-width:none}
+.split > aside::-webkit-scrollbar{display:none}
+.split > .detail-col{padding-left:32px;min-width:0}
+@media(max-width:860px){
+  .split{grid-template-columns:1fr;min-height:auto}
+  .split > aside{border-right:0;border-bottom:var(--l);padding-right:0;padding-bottom:14px;margin-bottom:18px;max-height:300px}
+  .split > .detail-col{padding-left:0}
+}
+
+.search-bar{display:flex;align-items:center;gap:8px;background:#161615;border:var(--l);border-radius:12px;padding:9px 12px;margin-bottom:10px}
+.search-bar input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--fg);font-size:14px}
+.search-bar select{background:none;border:0;outline:none;color:var(--fg2);font-size:13px;cursor:pointer;max-width:115px}
+.group-lbl{margin:16px 0 6px;font-size:13px;font-weight:500;color:var(--fg2)}
+
+/* List Rows — Prototype Article Style */
+.row-item{display:flex;align-items:center;gap:12px;min-height:78px;padding:10px 4px;border-bottom:var(--l);cursor:pointer;transition:background .18s,padding .18s,margin .18s,border-radius .18s}
+.row-item:last-child{border-bottom:0}
+.row-item:hover{background:#121211}
+.row-item.active{background:var(--bg-act);border-radius:14px;border-bottom-color:transparent;padding:10px 14px;margin:2px -10px}
+.row-item .bag{width:42px;flex:none}
+.row-item .meta{min-width:0;flex:1}
+.row-item .meta b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-item .meta small{display:block;color:var(--fg2);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-item .val{text-align:right;font-weight:600;font-size:15px;white-space:nowrap;color:var(--fg)}
+.row-item .val small{display:block;font-size:11px;font-weight:500;color:var(--g);margin-top:2px}
+
+/* Shot Detail Metrics */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0;padding:18px 0;border-block:var(--l)}
+@media(max-width:540px){.metrics{grid-template-columns:repeat(2,1fr)}}
+.metrics p{margin:0;color:var(--fg2);font-size:13px}
+.metrics strong{display:block;font-size:27px;font-weight:700;margin-top:5px;letter-spacing:-.5px;color:#eeeae2}
+.metrics sub{font-size:13px;vertical-align:baseline;margin-left:3px;color:#bab8b3;font-weight:400}
+
+/* Cards inside detail */
+.panel{border-top:var(--l);padding-top:18px;margin-top:18px}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.panel-h h3{margin:0;font-size:16px;font-weight:600}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.f label{display:block;font-size:12px;color:var(--fg2);margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;background:#121211;border:var(--l);border-radius:10px;padding:8px 10px;font-size:13.5px;outline:none;color-scheme:dark;transition:border-color .15s}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--g)}
+.f textarea{min-height:66px;resize:vertical}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{padding:4px 11px;border-radius:999px;font-size:12.5px;border:var(--l);background:#141413;color:var(--fg2);cursor:pointer;user-select:none;transition:all .15s}
+.chip:hover{border-color:#44433f;color:var(--fg)}
+.chip.on{background:#282216;border-color:var(--g);color:#f9ebd0}
+.chip.def.on{background:#2d1616;border-color:var(--red);color:#fecaca}
+.stars{display:inline-flex;gap:5px;font-size:22px;cursor:pointer;line-height:1}
+.stars span{color:#3c3b38;transition:color .12s,transform .12s}
+.stars span:hover{transform:scale(1.12)}
+.stars span.on{color:var(--g)}
+.sens{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px}
+@media(max-width:520px){.sens{grid-template-columns:repeat(3,1fr)}}
+.sens .sb{background:#121211;border:var(--l);border-radius:10px;padding:7px 8px;text-align:center}
+.sens input{width:100%;margin-top:4px;accent-color:var(--g)}
+
+.drop{border:1.5px dashed #343431;border-radius:12px;padding:11px 14px;text-align:center;color:var(--fg2);font-size:13px;cursor:pointer;margin-bottom:14px;transition:all .18s}
+.drop:hover,.drop.over{border-color:var(--g);background:#1b1812;color:var(--fg)}
+.ai-out{white-space:pre-wrap;background:#111110;border:var(--l);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.6;margin-top:10px;color:#e6e2da}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* Bean Rack — Prototype .lot Rows */
+.lot-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lot{display:flex;align-items:center;gap:20px;min-height:94px;padding:12px 4px;border-bottom:var(--l);cursor:pointer;transition:background .15s,padding .15s}
+.lot:last-child{border-bottom:0}
+.lot:hover{background:#10100f;border-radius:14px;padding:12px 12px;margin:0 -8px}
+.lot .bag{width:56px;flex:none}
+.lot .lot-info{flex:1;min-width:140px}
+.lot .lot-info b{display:block;font-size:17px;font-weight:600}
+.lot .lot-info small{display:block;color:var(--fg2);font-size:13.5px;margin-top:4px}
+.lot .lot-age{width:145px;font-size:14px;color:var(--fg);flex:none}
+.lot .lot-age small{display:block;color:var(--fg2);font-size:12.5px;margin-top:4px}
+.lot .lot-wt{width:136px;text-align:right;font-size:20px;font-weight:600;flex:none}
+.lot .lot-wt sub{font-size:13px;color:var(--fg2);font-weight:400;vertical-align:baseline;margin-left:2px}
+.lot u{display:block;text-decoration:none;background:#343432;height:4px;border-radius:5px;margin-top:9px;overflow:hidden}
+.lot u i{display:block;height:100%;border-radius:5px;background:var(--g);font-style:normal}
+@media(max-width:720px){
+  .lot{flex-wrap:wrap;gap:12px;padding:12px 0}
+  .lot .lot-age{width:auto;font-size:13px}
+  .lot .lot-wt{width:100%;text-align:left;font-size:16px}
+}
+
+/* Settings Options */
+.opt-row{display:flex;align-items:center;gap:14px;min-height:82px;padding:10px 6px;border-bottom:var(--l);cursor:pointer;transition:all .18s}
+.opt-row:last-child{border-bottom:0}
+.opt-row.active{background:var(--bg-act);border-radius:14px;border-bottom-color:transparent;padding:10px 14px;margin:2px -8px}
+.opt-row .meta{flex:1;min-width:0}
+.opt-row .meta b{display:block;font-size:15.5px;font-weight:600}
+.opt-row .meta small{display:block;font-size:13px;color:var(--fg2);margin-top:3px}
+.set-line{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:66px;border-bottom:var(--l);padding:10px 0}
+.set-line:last-child{border-bottom:0}
+.set-line input{background:none;border:0;border-bottom:1px solid transparent;outline:none;text-align:right;color:var(--fg);font-size:15px;width:58%;padding:4px 0}
+.set-line input:focus{border-bottom-color:var(--g)}
+.dev-card{display:flex;align-items:center;gap:16px;padding:14px 0 20px;border-bottom:var(--l);flex-wrap:wrap}
+.dev-badge{width:60px;height:60px;border-radius:16px;border:var(--l);background:#151514;display:grid;place-items:center;flex:none}
+.dev-badge .mark{width:34px;height:34px}
+
+/* Empty State Hero Cup */
+.nothing{min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 12px}
+.hero{cursor:pointer;width:176px;height:158px;margin-bottom:18px}
+.nothing h2{margin:0 0 8px;font-size:22px}
+.nothing p{margin:0 0 22px;font-size:15px;color:var(--fg2)}
+
+/* Banner */
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 16px;background:var(--bg-act);border:1px solid #3a3222;border-radius:14px;flex-wrap:wrap}
+
+/* Morphing Spring Sheet Modal (Prototype #dialog) */
+.sheet-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:18px;touch-action:none}
+.sheet-overlay .origin{position:fixed;pointer-events:none;z-index:52;margin:0}
+.sheet-form{position:relative;width:min(580px,100%);max-height:88vh;overflow-y:auto;background:#181817;border:var(--l);border-radius:28px;padding:0 32px 28px;box-shadow:0 22px 72px rgba(0,0,0,.78);transform-origin:0 0;will-change:transform;scrollbar-width:none}
+.sheet-form::-webkit-scrollbar{display:none}
+@media(max-width:560px){.sheet-form{padding:0 20px 24px;border-radius:24px}}
+.sheet-handle{cursor:grab;padding:14px 0 12px;touch-action:none;user-select:none}
+.sheet-handle:before{content:'';width:46px;height:5px;border-radius:6px;background:#6b6a65;display:block;margin:0 auto 16px}
+.sheet-handle h2{margin:0;font-size:23px}
+.sheet-close{width:36px;height:36px;border-radius:50%;background:#2b2b29;border:0;display:grid;place-items:center;cursor:pointer;color:var(--fg)}
+.sheet-close:hover{background:#3a3a37}
+.sheet-field{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #32322f;padding:14px 0;font-size:15px;color:var(--fg2)}
+.sheet-field:focus-within{border-bottom-color:var(--g)}
+.sheet-field input,.sheet-field select{background:none;outline:none;border:0;color:var(--fg);font:500 16px -apple-system,sans-serif;width:62%;text-align:right;text-align-last:right;color-scheme:dark}
+.sheet-field textarea{background:#121211;border:var(--l);border-radius:10px;padding:8px 10px;color:var(--fg);width:100%;min-height:60px;outline:none;margin-top:8px;resize:vertical}
+.sheet-field.col{flex-direction:column;align-items:stretch;border-bottom:0;padding-bottom:6px}
+.sheet-submit{width:100%;height:50px;border-radius:14px;font-size:16px;margin-top:22px}
+.sheet-hint{display:block;text-align:center;color:var(--fg3);font-size:12.5px;margin-top:12px}
+
+/* Connection Dialog (Prototype <dialog>) */
+.conn-mask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:none;place-items:center;padding:18px;backdrop-filter:blur(6px)}
+.conn-mask.on{display:grid}
+.conn-box{width:min(520px,100%);background:#171716;border:var(--l);border-radius:26px;padding:28px 32px 30px;box-shadow:0 24px 80px rgba(0,0,0,.85);animation:popIn .26s cubic-bezier(.22,1,.36,1)}
+@keyframes popIn{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+.conn-box h2{margin:24px 0 8px;font-size:26px}
+.conn-box p{margin:0;color:var(--fg2);line-height:1.6;font-size:15px}
+.conn-inp-wrap{display:flex;align-items:center;gap:10px;padding:10px 0 12px;border-bottom:1px solid var(--g);margin-top:8px}
+.conn-inp-wrap input{flex:1;background:none;border:0;outline:none;font-size:20px;color:var(--fg);min-width:0}
+
+/* Fullscreen Modal */
+.fs-modal{position:fixed;inset:0;background:#050505;z-index:90;display:none;flex-direction:column;padding:16px}
+.fs-modal.on{display:flex}
+.fs-modal canvas{flex:1;width:100%;height:100%!important;min-height:0}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(8px);background:#22211e;border:1px solid #3f3b31;color:var(--fg);padding:9px 18px;border-radius:999px;font-size:13.5px;z-index:120;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Machine Shots Drawer */
+.ms-wrap{background:#121211;border:var(--l);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.muted{color:var(--fg2);font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- Shared SVG Gradients (honey, ice, 5 roast bag gradients) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="honey" x1=".2" y1="0" x2=".75" y2="1"><stop stop-color="#fff1c7"/><stop offset="1" stop-color="#d8a35c"/></linearGradient>
+    <linearGradient id="ice" x1=".2" y1="0" x2=".75" y2="1"><stop stop-color="#dcf4fc"/><stop offset="1" stop-color="#67c5e6"/></linearGradient>
+    <linearGradient id="roast0" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#d6f5ed"/><stop offset="1" stop-color="#8fc6ba"/></linearGradient>
+    <linearGradient id="roast1" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#ffe2bc"/><stop offset="1" stop-color="#c39070"/></linearGradient>
+    <linearGradient id="roast2" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#fff0ba"/><stop offset="1" stop-color="#d6a24d"/></linearGradient>
+    <linearGradient id="roast3" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#ebcfc1"/><stop offset="1" stop-color="#926e63"/></linearGradient>
+    <linearGradient id="roast4" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#c6e5f2"/><stop offset="1" stop-color="#7189b3"/></linearGradient>
+  </defs>
+</svg>
+
+<div id="appShell">
+  <div class="wrap">
+    <header class="top">
+      <div class="logo">
+        <svg viewBox="0 0 18 22" width="14" height="18" aria-hidden="true"><path d="M9 1C9 1 2 9.5 2 14a7 7 0 0 0 14 0C16 9.5 9 1 9 1Z" fill="url(#honey)"/></svg>
+        <span>Oliware</span>
+      </div>
+      <span class="logo-sub">萃取监测</span>
+      <span class="sp-auto"></span>
+      <span class="pill click" id="connPillBtn" title="点击管理咖啡机连接">
+        <span class="dot" id="connDot"></span>
+        <span id="connPill">离线模式</span>
+      </span>
+      <span class="pill" id="stPill">待机</span>
+      <button class="btn sm" id="btnTare" disabled>去皮</button>
+    </header>
+
+    <nav class="tabs" id="mainNav">
+      <button class="tab on" data-tab="live"><span data-ico="gauge"></span>实时仪表盘</button>
+      <button class="tab" data-tab="shots"><span data-ico="cup" data-ice="1"></span>萃取记录</button>
+      <button class="tab" data-tab="beans"><span data-ico="beans"></span>豆仓</button>
+      <button class="tab" data-tab="data"><span data-ico="gear"></span>设置</button>
+    </nav>
+
+    <!-- TAB 1: LIVE DASHBOARD -->
+    <section class="pane on" id="pane-live">
+      <div class="sec-h">
+        <h1>实时仪表盘</h1>
+        <span class="sp-auto"></span>
+        <select id="liveBeanSel" class="scheme-sel" title="关联当前咖啡豆"></select>
+        <button class="btn sm" id="btnClearLive">清空</button>
+        <button class="btn sm" id="btnSaveLive">保存曲线</button>
+        <button class="btn sm" id="btnFsLive">全屏</button>
+      </div>
+      <div class="fault-banner" id="faultBanner"><span class="dot err"></span><span id="faultText"></span></div>
+
+      <div class="live-grid">
+        <div>
+          <div class="dial-wrap" id="dialWrap"></div>
+          <div class="dial-subbar">
+            <span class="pill" id="kGroupRawPill" title="冲煮头 NTC 探头原始实测温度">冲煮头实测 -- °C</span>
+            <span class="pill" id="kBoilerPill" title="冲煮锅炉 NTC 探头原始实测温度">锅炉实测 -- °C</span>
+            <span class="pill" id="kSteamPill" title="蒸汽加热块 NTC 探头原始实测温度">蒸汽实测 -- °C</span>
+            <span class="pill" id="kLfPill">液流 -- g/s</span>
+            <span class="pill" id="kPadPill" style="display:none" title="手动拨片实时开度">拨片 0%</span>
+          </div>
+        </div>
+
+        <div class="right-panel">
+          <p class="scheme-k">当前方案 / 遥测</p>
+          <div class="scheme-v"><span id="liveModeTitle">Oliware Live</span><select id="liveProfileSel" class="scheme-sel" title="切换机器当前萃取方案（待机可切换）" style="display:none"></select><button class="btn sm" id="btnEditProfile" style="display:none" disabled title="在线调整当前方案水温/液重/预浸/曲线（待机可用）">在线调参</button><button class="btn sm" id="btnSteamToggle" disabled title="一键开关蒸汽锅炉（待机可用）">蒸汽 --</button></div>
+          <div class="row sp" style="margin-bottom:8px">
+            <strong style="font-size:16px">实时萃取曲线</strong>
+            <span class="muted" id="liveMetaShort">等待数据</span>
+          </div>
+          <div class="cv-box">
+            <canvas class="chart" id="cvLive"></canvas>
+            <div class="scrub" id="liveInfo">等待机器遥测数据…（若使用独立 HTML 文件，可点击右上角连接状态配置咖啡机地址，或在「萃取记录」直接导入 .bin / JSON）</div>
+          </div>
+          <div class="legend" id="lgLive"></div>
+        </div>
+      </div>
+
+      <div class="banner" id="lastShotBanner" style="display:none">
+        <div id="lastShotText" style="font-size:14px;color:var(--fg)"></div>
+        <button class="btn sm gold" id="btnOpenLastShot">去复盘 / 打分</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: SHOTS -->
+    <section class="pane" id="pane-shots">
+      <div class="sec-h">
+        <h1>萃取记录</h1>
+        <span class="sp-auto"></span>
+        <button class="btn" id="btnSyncMachine"><span data-ico="sync"></span>同步</button>
+        <button class="btn" id="btnImportBin"><span data-ico="file" data-ice="1"></span>导入</button>
+        <button class="btn gold" id="btnNewShot"><span data-ico="add"></span>记一杯</button>
+        <input type="file" id="fileBin" accept=".bin,.json,application/json" multiple hidden>
+      </div>
+
+      <div class="drop" id="dropBin">拖拽 Oliware <code>.bin</code> 萃取文件或「萃志」<code>.json</code> 备份到此处直接导入</div>
+
+      <div class="ms-wrap" id="machineShotsWrap" style="display:none">
+        <div class="row sp" style="margin-bottom:8px">
+          <span class="muted" id="machineShotsInfo"></span>
+          <div class="row">
+            <button class="btn sm gold" id="btnPullAllNew">一键拉取全部未导入</button>
+            <button class="btn sm" id="btnHideMachine">收起</button>
+          </div>
+        </div>
+        <div class="chips" id="machineShotsList"></div>
+      </div>
+
+      <div class="split">
+        <aside>
+          <div class="search-bar">
+            <span data-ico="search"></span>
+            <input id="fltKw" placeholder="搜索豆名、风味或备注">
+            <select id="fltBean"></select>
+          </div>
+          <div id="shotList"></div>
+        </aside>
+
+        <div class="detail-col">
+          <div id="shotEmpty"></div>
+          <div id="shotDetail" style="display:none">
+            <div class="row sp">
+              <div>
+                <h2 id="sdTitle" style="margin:0;font-size:23px">萃取详情</h2>
+                <small id="sdSub" class="muted"></small>
+              </div>
+              <div class="row">
+                <button class="btn sm" id="btnShareShot">分享</button>
+                <button class="btn sm" id="btnFsShot">全屏</button>
+                <button class="btn sm" id="btnToggleEdit">编辑参数</button>
+                <button class="btn sm dan" id="btnDelShot">删除</button>
+              </div>
+            </div>
+
+            <div class="metrics">
+              <p>萃取时间<strong id="mTime">--<sub>s</sub></strong></p>
+              <p>粉量<strong id="mDose">--<sub>g</sub></strong></p>
+              <p>液重<strong id="mYield" style="color:var(--b)">--<sub>g</sub></strong></p>
+              <p>粉液比<strong id="mRatio">--</strong></p>
+            </div>
+
+            <div class="row sp" style="margin-bottom:8px">
+              <strong style="font-size:16px">萃取曲线</strong>
+              <span class="muted" id="mFlowAvg"></span>
+            </div>
+            <div class="cv-box">
+              <canvas class="chart" id="cvShot"></canvas>
+              <div class="scrub" id="shotScrub">在曲线上滑动或点击可查看任意时刻精确读数</div>
+            </div>
+            <div class="legend" id="lgShot"></div>
+            <div class="badges" id="shotBadges"></div>
+
+            <!-- Parameter & Tasting Editor -->
+            <div class="panel" id="shotEditorPanel">
+              <div class="panel-h">
+                <h3>参数与品鉴记录</h3>
+                <button class="btn sm gold" id="btnSaveShot">保存修改</button>
+              </div>
+              <div class="fg">
+                <div class="f"><label>关联豆卡</label><select id="eBean"></select></div>
+                <div class="f"><label>粉量 (g)</label><input id="eDose" inputmode="decimal"></div>
+                <div class="f"><label>液重 (g)</label><input id="eYield" inputmode="decimal"></div>
+                <div class="f"><label>时长 (s)</label><input id="eTime" inputmode="decimal"></div>
+                <div class="f"><label>研磨度</label><input id="eGrind"></div>
+                <div class="f"><label>水温 (°C)</label><input id="eTemp" inputmode="decimal"></div>
+                <div class="f"><label>方案名称</label><input id="eCurve" placeholder="如 Classic / 自定义方案名"></div>
+                <div class="f"><label>模式</label><select id="eMode"><option>恒压</option><option>恒流</option><option>变压</option><option>变流</option><option>机器内置曲线</option></select></div>
+                <div class="f"><label>目标压力/流速</label><input id="ePress" placeholder="如 9"></div>
+                <div class="f"><label>预浸</label><input id="ePre" placeholder="如 时间:6s@2bar"></div>
+              </div>
+              <div class="row sp" style="margin-top:12px">
+                <div>
+                  <div class="muted" style="margin-bottom:4px">综合评分</div>
+                  <div class="stars" id="eStars"></div>
+                </div>
+                <div class="muted" id="eDerived"></div>
+              </div>
+              <div style="margin-top:12px">
+                <div class="muted">五维感官 (0–5)</div>
+                <div class="sens" id="eSens"></div>
+              </div>
+              <div style="margin-top:12px">
+                <div class="muted">风味标签</div>
+                <div class="chips" id="eTasteChips"></div>
+              </div>
+              <div style="margin-top:10px">
+                <div class="muted">缺陷标签</div>
+                <div class="chips" id="eDefectChips"></div>
+              </div>
+              <div class="f" style="margin-top:12px"><label>品鉴备注</label><textarea id="eNote" placeholder="记录口感、粉饼状态或下次调参思路…"></textarea></div>
+            </div>
+
+            <!-- AI Diagnosis -->
+            <div class="panel">
+              <div class="panel-h">
+                <h3>AI 萃取分析</h3>
+                <div class="row">
+                  <button class="btn sm" id="btnCopyAi">复制诊断提示词</button>
+                  <button class="btn sm gold" id="btnRunAi">浏览器直连 AI</button>
+                </div>
+              </div>
+              <div class="muted">自动汇总豆卡、养豆天数、粉液比、首滴/液流/粉饼阻力/通道检测、关键曲线节点及同豆近期对比。</div>
+              <div class="ai-out" id="aiOut" style="display:none"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BEAN RACK -->
+    <section class="pane" id="pane-beans">
+      <div class="sec-h">
+        <h1>豆仓</h1>
+        <span class="sp-auto"></span>
+        <button class="btn gold" id="btnNewBean"><span data-ico="add"></span>新增豆子</button>
+      </div>
+      <div class="lot-bar" id="beanFilterBar">
+        <button class="btn sm ivory" data-blife="正在喝">正在喝 <span id="cntDrink">0</span></button>
+        <button class="btn sm" data-blife="想买">想买 <span id="cntWish">0</span></button>
+        <button class="btn sm" data-blife="已喝完">已喝完 <span id="cntDone">0</span></button>
+        <button class="btn sm" data-blife="all">全部 <span id="cntAll">0</span></button>
+        <span class="sp-auto muted" id="beanTotalLeft">剩余总量 0 g</span>
+      </div>
+      <div id="beanList"></div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section class="pane" id="pane-data">
+      <div class="sec-h">
+        <h1>设置</h1>
+      </div>
+      <div class="split">
+        <aside id="setNav">
+          <div class="opt-row active" data-set="machine">
+            <span data-ico="brew"></span>
+            <div class="meta"><b>咖啡机与磨豆机</b><small>连接、设备信息和诊断</small></div>
+            <span data-glyph="arrow"></span>
+          </div>
+          <div class="opt-row" data-set="backup">
+            <span data-ico="storage" data-ice="1"></span>
+            <div class="meta"><b>数据与备份</b><small>导入、导出和恢复</small></div>
+            <span data-glyph="arrow"></span>
+          </div>
+          <div class="opt-row" data-set="ai">
+            <span data-ico="trend"></span>
+            <div class="meta"><b>萃取分析</b><small>配置 OpenAI 兼容 AI 服务</small></div>
+            <span data-glyph="arrow"></span>
+          </div>
+        </aside>
+
+        <div class="detail-col">
+          <!-- Sub-pane: Machine -->
+          <div id="set-machine">
+            <h2 style="margin:0 0 8px;font-size:22px">咖啡机与磨豆机</h2>
+            <div class="dev-card">
+              <div class="dev-badge"><span data-ico="wifi" data-ice="1"></span></div>
+              <div>
+                <b style="font-size:16px">Oliware</b>
+                <small id="setConnDesc" class="muted" style="display:block;margin-top:3px">离线模式</small>
+              </div>
+              <span class="sp-auto"></span>
+              <button class="btn" id="btnOpenConn">管理连接</button>
+            </div>
+            <div class="set-line">
+              <span>咖啡机型号</span>
+              <input id="cfgEsp" placeholder="KD-360X · Oliware">
+            </div>
+            <div class="set-line">
+              <span>磨豆机型号</span>
+              <input id="cfgGrind" placeholder="如 DF64V3">
+            </div>
+            <div class="set-line">
+              <span>保存设备型号</span>
+              <button class="btn sm gold" id="btnSaveEquip">保存</button>
+            </div>
+            <div class="set-line">
+              <span>设备诊断 (/api/diag)</span>
+              <button class="btn sm" id="btnDiag">读取诊断</button>
+            </div>
+            <div class="set-line">
+              <span>方案中文名称映射表</span>
+              <div class="row"><span class="muted" id="aliasStat"></span><button class="btn sm" id="btnManageAliases">管理映射</button></div>
+            </div>
+            <div class="set-line">
+              <span>备份 / 恢复萃取方案 (profiles.bin)</span>
+              <div class="row">
+                <button class="btn sm" id="btnDlProfiles">下载备份</button>
+                <button class="btn sm" id="btnRestoreProfiles">恢复方案库</button>
+              </div>
+              <input type="file" id="fileProfilesBin" accept=".bin,.json,application/json" hidden>
+            </div>
+            <div class="set-line">
+              <span>蒸汽功率档位</span>
+              <select id="selSteamLvl" style="width:auto;min-width:110px">
+                <option value="1">1 档</option><option value="2">2 档</option><option value="3" selected>3 档</option>
+                <option value="4">4 档</option><option value="5">5 档</option><option value="6">6 档</option><option value="7">7 档</option>
+              </select>
+            </div>
+            <div class="set-line">
+              <span>周末自动启蒸汽<small class="muted" style="display:block;font-size:11px;margin-top:2px">周六/日开机自动开蒸汽，工作日默认关闭</small></span>
+              <button class="btn sm" id="btnWkndSteam" disabled>读取中…</button>
+            </div>
+            <div class="panel" style="margin-top:12px">
+              <div class="panel-h">
+                <h3>耗材与保养计数 <small class="muted" id="maintTotal" style="font-weight:400"></small></h3>
+                <button class="btn sm" id="btnRefreshMaint">刷新</button>
+              </div>
+              <div class="metrics" style="margin:6px 0 0">
+                <p>距反冲洗<strong id="mSinceBf">--<sub>杯</sub></strong><button class="btn sm" id="btnRstBf" style="margin-top:6px">重置</button></p>
+                <p>距除垢<strong id="mSinceDs">--<sub>杯</sub></strong><button class="btn sm" id="btnRstDs" style="margin-top:6px">重置</button></p>
+                <p>距换滤芯<strong id="mSinceFl">--<sub>杯</sub></strong><button class="btn sm" id="btnRstFl" style="margin-top:6px">重置</button></p>
+              </div>
+              <div class="muted" style="margin-top:8px;font-size:11.5px">基于机内原厂杯数（/o1y/shot_next.bin）计算，重置基线存于机内 NVS。</div>
+            </div>
+            <div class="ai-out mono" id="diagOut" style="display:none;font-size:12px"></div>
+          </div>
+
+          <!-- Sub-pane: Backup -->
+          <div id="set-backup" style="display:none">
+            <h2 style="margin:0 0 8px;font-size:22px">数据与备份</h2>
+            <p class="muted" style="margin:0 0 16px;line-height:1.6">所有豆仓、评分、风味与曲线均存储在当前浏览器本地 IndexedDB，完全不占咖啡机 RAM 与 Flash。导出格式为 <code>coffee-log/1.3</code>，与鸿蒙「萃志」App 100% 互通。</p>
+            <div class="set-line">
+              <span>本地存储占用</span>
+              <span class="muted" id="storageStat">--</span>
+            </div>
+            <div class="set-line">
+              <span>导出完整备份</span>
+              <button class="btn sm gold" id="btnExportJson">导出萃志 JSON</button>
+            </div>
+            <div class="set-line">
+              <span>合并导入（按 ID 保留较新记录）</span>
+              <button class="btn sm" id="btnImportMerge">选择 JSON 合并</button>
+            </div>
+            <div class="set-line">
+              <span>覆盖导入（从备份完全恢复）</span>
+              <button class="btn sm dan" id="btnImportReplace">选择 JSON 覆盖</button>
+            </div>
+            <input type="file" id="fileJson" accept=".json,application/json" hidden>
+          </div>
+
+          <!-- Sub-pane: AI -->
+          <div id="set-ai" style="display:none">
+            <h2 style="margin:0 0 8px;font-size:22px">萃取分析 (AI)</h2>
+            <p class="muted" style="margin:0 0 16px;line-height:1.6">支持任意 OpenAI 兼容接口（DeepSeek、通义千问、Kimi、硅基流动、OpenAI、本地 Ollama）。API Key 仅保存在本机浏览器中。</p>
+            <div class="set-line">
+              <span>服务地址</span>
+              <input id="aiUrl" placeholder="https://api.deepseek.com/v1/chat/completions">
+            </div>
+            <div class="set-line">
+              <span>模型名称</span>
+              <input id="aiModel" placeholder="deepseek-chat / gpt-4o-mini">
+            </div>
+            <div class="set-line">
+              <span>API 密钥</span>
+              <input id="aiKey" type="password" placeholder="sk-...">
+            </div>
+            <div style="margin-top:18px;text-align:right">
+              <button class="btn gold" id="btnSaveAi">保存 AI 配置</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="appDim"></div>
+
+<!-- Connection Dialog (Prototype <dialog> Style) -->
+<div class="conn-mask" id="connMask">
+  <div class="conn-box">
+    <div class="row sp">
+      <div class="logo" style="border:0;padding:0">
+        <svg viewBox="0 0 18 22" width="13" height="17" aria-hidden="true"><path d="M9 1C9 1 2 9.5 2 14a7 7 0 0 0 14 0C16 9.5 9 1 9 1Z" fill="url(#honey)"/></svg>
+        <span>Oliware</span>
+      </div>
+      <button class="sheet-close" id="btnCloseConn" aria-label="关闭"></button>
+    </div>
+    <h2>连接咖啡机</h2>
+    <p>将设备与咖啡机接入同一个局域网 Wi-Fi。同源访问 <code>/mon</code> 时留空即可自动直连。</p>
+    <p style="margin-top:24px;font-size:13px">咖啡机地址</p>
+    <div class="conn-inp-wrap">
+      <input id="cfgHost" placeholder="192.168.x.x:8080">
+      <button class="sheet-close" id="btnClearHost" style="width:28px;height:28px" title="清空"></button>
+    </div>
+    <small class="muted" style="display:block;margin-top:10px">填写咖啡机局域网 IP（可在咖啡机设置菜单「关于」副标题查看），例如 <code>192.168.1.100:8080</code>。</small>
+    <button class="btn gold sheet-submit" id="btnSaveConn">连接咖啡机</button>
+  </div>
+</div>
+
+<!-- Fullscreen Chart Modal -->
+<div class="fs-modal" id="fsModal">
+  <div class="row sp" style="margin-bottom:10px">
+    <div class="row"><strong id="fsTitle" style="font-size:17px">全屏曲线分析</strong><span class="muted" id="fsSub"></span></div>
+    <button class="btn sm" id="btnCloseFs">关闭</button>
+  </div>
+  <canvas class="chart" id="cvFs"></canvas>
+  <div class="scrub" id="fsScrub">拖动或点击曲线查看详细读数</div>
+  <div class="legend" id="lgFs"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=v=>Math.min(1,Math.max(0,v));
+const easeOut=v=>1-Math.pow(1-v,3);
+const motion=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false,addEventListener:()=>{}};
+
+// ---------- Prototype SVG Icon & Roast Bag System ----------
+const SHAPES={
+  gauge:['M13 35A19 19 0 1 1 51 35L49 41Q47 46 42 46H21Q15 46 13 35','M38 54H16Q6 54 6 36A26 26 0 0 1 52 18M57 29Q61 49 47 53','M18 35h7l5-10 6 16 5-9h7'],
+  cup:['M15 23Q29 16 43 22V35Q43 47 30 47H28Q15 47 15 34Z','M33 50H25Q9 50 9 32V20Q9 15 15 15H41Q49 15 49 22V32Q49 42 42 46M50 22Q61 21 58 31Q57 37 49 37M14 58H45','M20 30q6-4 11-1t8-1'],
+  beans:['M19 47Q9 35 24 21T46 16Q55 28 43 41T19 47','M44 8Q27 3 14 23C-3 51 22 68 44 48Q61 31 53 16','M43 19Q29 22 31 33T20 46'],
+  gear:['M14 30Q17 15 35 14T50 35Q43 53 26 48T14 30','M42 55Q36 62 29 56L20 54Q12 55 11 46L6 38Q1 32 7 26L12 17Q13 9 22 10L30 6Q37 3 43 10L51 14Q58 16 56 26L59 34Q59 41 53 44L50 48','M41 32a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
+  brew:['M18 14H47V27H18ZM21 37H44V42Q44 51 32 51T21 37','M8 45V15Q8 7 16 7H47Q56 7 56 16V28H10M17 37Q17 51 30 51H34Q46 51 46 37M10 58H45M55 37V54','M20 18h6M41 18h1'],
+  storage:['M13 24L53 21V41Q53 50 42 50H23Q13 50 13 41Z','M39 55H20Q10 55 10 45V24M54 24V42Q54 50 49 52M7 21V15Q7 9 14 9H50Q57 9 57 15V23H8','M26 34H38'],
+  trend:['M16 36L26 26 35 33 50 16V43Q50 49 43 49H22Q16 49 16 42Z','M43 13H54V24M54 13L42 25M55 32V43Q55 55 43 55H21Q8 55 8 43V21Q8 9 20 9H31','M18 37L27 28 35 35 43 26'],
+  sync:['M14 33A18 18 0 1 1 50 33 18 18 0 1 1 14 33','M54 24A23 23 0 0 0 10 22M54 11V25H40M10 40A23 23 0 0 0 54 42M10 53V39H24',''],
+  file:['M20 17H38L48 27V47H20Z','M41 56H19Q11 56 11 48V15Q11 7 19 7H36L53 24V45M36 9V24H51','M31 26V44M24 37L31 44 38 37'],
+  search:['M14 29A15 15 0 1 1 44 29A15 15 0 1 1 14 29','M46 39A22 22 0 1 0 36 49M45 45L56 56','M21 26Q22 21 28 20'],
+  add:['M14 32A18 18 0 1 1 50 32 18 18 0 1 1 14 32','M50 49A25 25 0 1 0 39 56','M21 32H43M32 21V43'],
+  wifi:['M14 27Q32 13 50 27L32 50Z','M6 23Q31 1 58 23M14 33Q33 18 50 33M23 43Q32 36 41 43M32 53h.3','']
+};
+const GLYPHS={
+  arrow:'m9 5 7 7-7 7',close:'M6 6l12 12M18 6 6 18',edit:'m4 16 13-13 4 4-13 13-5 1zM14 6l4 4'
+};
+function iconSvg(key,ice=false){
+  const s=SHAPES[key];if(!s)return '';
+  return `<svg aria-hidden="true" class="mark" viewBox="0 0 64 64"><path fill="url(#${ice?'ice':'honey'})" d="${s[0]}"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#070706" stroke-width="7" d="${s[1]}"/><path stroke="#f2ece1" stroke-width="4" d="${s[1]}"/><path stroke="#151412" stroke-width="4.5" d="${s[2]}"/></g></svg>`;
+}
+function glyphSvg(k){
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><path d="${GLYPHS[k]||''}"/></svg>`;
+}
+const ROASTS=['浅烘','中浅烘','中烘','中深烘','深烘'];
+function roastIdx(r){
+  const i=ROASTS.indexOf(r);
+  if(i>=0)return i;
+  if(/浅/.test(r))return /中/.test(r)?1:0;
+  if(/深/.test(r))return /中/.test(r)?3:4;
+  return 2;
+}
+function bagSvg(roast){
+  const i=roastIdx(roast||'中烘');
+  return `<svg viewBox="0 0 64 76" class="bag" aria-hidden="true">
+    <path fill="url(#roast${i})" d="M12 17H44L42 26V59H12Z"/>
+    <path fill="url(#roast${i})" opacity=".62" d="M48 19L54 28V60L47 55V27Z"/>
+    <path fill="url(#roast${i})" opacity=".78" d="M14 63H42L47 67H10Z"/>
+    <path fill="none" stroke="#f2ece1" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" d="M32 71H9Q5 71 6 67L7 26L9 14L8 5H54V14L58 26V67Q58 71 54 71H40M9 12H53M53 15L47 26V59L56 68M7 68L13 61H46"/>
+    <path d="M15 18H39" stroke="#fff" opacity=".24" stroke-width="1.5"/>
+    <g transform="translate(27 36) rotate(38) scale(.83)" fill="#201913"><path d="M-2-14C-15-11-15 12-2 14C3 5-8 0-2-14Z"/><path d="M2-14C-3-4 8 3 2 14C15 11 15-11 2-14Z"/></g>
+    <path d="M20 51h14" stroke="#201913" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+}
+function hydrateIcons(){
+  document.querySelectorAll('[data-ico]').forEach(el=>{
+    el.outerHTML=iconSvg(el.dataset.ico,el.dataset.ice==='1');
+  });
+  document.querySelectorAll('[data-glyph]').forEach(el=>{
+    el.outerHTML=glyphSvg(el.dataset.glyph);
+  });
+  $('btnCloseConn').innerHTML=glyphSvg('close');
+  $('btnClearHost').innerHTML=glyphSvg('close');
+}
+
+// ---------- Animated Empty-State Coffee Cup (Prototype Hero) ----------
+const HERO_SVG=`<svg class="hero" viewBox="0 0 200 180" role="img" aria-label="咖啡杯接住一滴咖啡并升起心形热气">
+<defs>
+<clipPath id="enamel"><path d="M46 79Q43 137 92 137Q141 137 137 79Z"/></clipPath>
+<linearGradient id="glint"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".58" stop-color="#fffaea" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<path id="tw" d="M0 -13Q1 -2 11 0Q1 2 0 13Q-1 2 -11 0Q-1 -2 0 -13"/>
+</defs>
+<g stroke-linecap="round" fill="none" stroke="#f3ecdf" stroke-width="7"><path id="saucer" d="M50 166H133"/></g>
+<g id="cupBody" stroke-linejoin="round" stroke-linecap="round">
+<path d="M152 76Q182 68 180 92Q179 110 153 112" stroke="#f4ecdd" stroke-width="7" fill="none"/>
+<g clip-path="url(#enamel)"><rect x="40" y="74" width="104" height="68" fill="url(#honey)"/><path id="shine" d="M0 80h32l-24 61h-32Z" fill="url(#glint)"/></g>
+<path d="M101 148H85Q32 148 32 96V75M150 75V97Q150 128 125 141" stroke="#f3ecdf" stroke-width="7" fill="none"/>
+<ellipse cx="91" cy="75" rx="59" ry="14" fill="#080808" stroke="#f3ecdf" stroke-width="6.4"/>
+<g id="level"><ellipse cx="91" cy="77" rx="45" ry="7.5" fill="#9b5e34"/>
+<g fill="none" stroke="#ffe5af" stroke-width="2.1"><ellipse id="ring0" cy="76"/><ellipse id="ring1" cy="76"/></g>
+<path id="crest" d="M67 76Q76 75 73 66Q83 77 86 61Q89 75 99 67Q96 75 104 76Q87 81 67 76" fill="#edbd77"/>
+</g>
+<path d="M62 105q10 16 27 16" fill="none" stroke="#291d10" stroke-width="5.5"/>
+</g>
+<g fill="url(#honey)"><path id="drop" d="M0 -15Q-11 -2 -9 4A9 9 0 0 0 9 4Q11 -2 0 -15Z"/><circle id="bead0" r="3.4"/><circle id="bead1" r="2.7"/></g>
+<g id="steam" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="3.6">
+<path id="wisp0" d="M63 57C49 45 77 36 62 20" stroke="#efe4cf" pathLength="1"/>
+<path id="wisp1" d="M119 55C104 42 133 33 118 16" stroke="#efe4cf" pathLength="1"/>
+<g stroke="url(#honey)" id="love"><path id="heart0" d="M91 53C90 44 71 38 73 26C74 16 85 14 91 23" pathLength="1"/><path id="heart1" d="M91 53C92 44 111 38 109 26C108 16 97 14 91 23" pathLength="1"/></g></g>
+<g fill="#89d8f5"><use href="#tw" id="star0"/><use href="#tw" id="star1"/></g></svg>`;
+
+let cupStart=0,cupRaf=0;
+function poseCup(t){
+  const el=id=>document.getElementById(id);
+  if(!el('drop'))return;
+  const sec=t*4.8;
+  const attr=(id,k,v)=>el(id).setAttribute(k,v),mv=(id,v)=>attr(id,'transform',v),op=(id,v)=>el(id).style.opacity=clamp(v);
+  const ramp=(a,b)=>clamp((sec-a)/(b-a)),ez=(a,b)=>{const x=ramp(a,b);return x*x*(3-2*x);},pu=(a,b,d)=>ez(a,b)-ez(b,d);
+  const reach=pu(.32,.89,1.19),hit=pu(1.045,1.19,1.36),hop=pu(1.19,1.43,1.73),set=pu(1.56,1.76,2),aft=pu(1.77,1.96,2.3);
+  const tilt=-6*reach+3.8*hop-1.9*set+.65*aft,x=-3*reach+2*hop,y=-3*reach+5*hit-10*hop+2.5*set-1.2*aft;
+  const sq=.07*hit-.025*hop+.035*set;
+  mv('cupBody',`translate(${91+x} ${148+y}) rotate(${tilt}) scale(${1+sq*.52} ${1-sq}) translate(-91 -148)`);
+  mv('saucer',`translate(91 166) scale(${1+hit*.09-.14*hop+.04*set} 1) translate(-91 -166)`);
+  mv('level',`rotate(${-tilt*.72+1.6*hit-2*hop} 91 77)`);
+  const fall=ramp(.68,1.10),d=(ez(.1,.49)+.09*pu(.22,.43,.67))*(1-ez(1.03,1.145));
+  mv('drop',`translate(79 ${21+3*ez(.12,.6)+57*fall*fall}) scale(${d*(1-.18*fall)} ${d*(1+.4*fall)})`);
+  for(let i=0;i<2;i++){
+    const a=1.08+.145*i,r=ramp(a,a+.57),z=1-(1-r)**2,id='ring'+i;
+    attr(id,'cx',84+7*z);attr(id,'rx',2+40*z);attr(id,'ry',1+5.7*z);op(id,Math.sin(Math.PI*r)**.6);
+    const b=ramp(1.12+i*.025,1.57+i*.055);
+    mv('bead'+i,`translate(${81+(i?34:-24)*b} ${75-4*b*(1-b)*(i?31:23)-6*b}) scale(${Math.sin(Math.PI*b)**.65})`);
+    const st=1.84+.24*i,q=ramp(st,st+1.9),w='wisp'+i;
+    attr(w,'stroke-dasharray',`${clamp(q*1.9)} 2`);attr(w,'stroke-dashoffset',clamp(q*2-1));
+    mv(w,`translate(${4*Math.sin(q*6+i)} ${-10*q})`);op(w,.7*Math.sin(q*Math.PI));
+    attr('heart'+i,'stroke-dasharray',`${ez(2.15,2.94)} 2`);attr('heart'+i,'stroke-dashoffset',ez(3.44,4.1));
+    const k=pu(1.22+i*.19,1.57+i*.23,2.3+i*.15)+.85*pu(2.6+i*.2,3.1+i*.24,3.95+i*.16);
+    mv('star'+i,`translate(${i?176:155} ${i?27:43}) rotate(${25*(1-k)}) scale(${(i?.55:1)*(.18+k)})`);op('star'+i,.28+k);
+  }
+  mv('crest',`translate(86 76) scale(1 ${pu(1.095,1.24,1.43)}) translate(-86 -76)`);
+  mv('love',`translate(91 ${54-12*ez(2.2,4.04)}) scale(${.85+.15*ez(2.2,3.15)}) translate(-91 -53)`);
+  op('love',ez(2.1,2.46)-ez(3.26,3.87));
+  mv('shine',`translate(${12+172*ez(1.66,2.65)} 0)`);
+}
+function startCupAnim(){
+  cancelAnimationFrame(cupRaf);cupStart=0;
+  if(!$('drop'))return;
+  if(motion.matches){poseCup(.63);return;}
+  const tick=now=>{
+    if(!$('drop')||!$('pane-shots').classList.contains('on'))return;
+    if(!cupStart)cupStart=now;
+    poseCup(((now-cupStart)%4800)/4800);
+    cupRaf=requestAnimationFrame(tick);
+  };
+  cupRaf=requestAnimationFrame(tick);
+}
+
+// ---------- Live 120-Tick Espresso Dial (Prototype Dial) ----------
+const dialTickEls=[];
+function initDial(){
+  let ticks='';
+  for(let i=0;i<120;i++){
+    if(i%30===0||i%30===29)continue;
+    ticks+=`<path id="dt${i}" transform="rotate(${i*3} 225 225)" d="M225 18v15" stroke="#474643" stroke-width="1.6" stroke-linecap="round"/>`;
+  }
+  $('dialWrap').innerHTML=`<svg viewBox="0 0 450 450" fill="none">
+    <circle cx="225" cy="225" r="224" stroke="#373633"/>
+    <circle cx="225" cy="225" r="217" stroke="#242323"/>
+    ${ticks}
+  </svg>
+  <div class="dial-read">
+    <div class="dial-q" style="left:30%;top:27%"><p>压力</p><b id="kP">--</b><sub>bar</sub></div>
+    <div class="dial-q" style="left:70%;top:27%"><p id="kWLbl">液重</p><b id="kW">--</b><sub>g</sub></div>
+    <div class="dial-q" style="left:30%;top:73%"><p id="kGLbl">萃取温度</p><b id="kG">--</b><sub>°C</sub></div>
+    <div class="dial-q" style="left:70%;top:73%"><p>泵流速</p><b id="kF" style="color:var(--b)">--</b><sub>ml/s</sub></div>
+    <div class="dial-center"><i id="dialState">待机</i><b id="kT">0.0</b><span>s</span></div>
+  </div>`;
+  for(let i=0;i<120;i++)dialTickEls[i]=$('dt'+i);
+}
+function updateDialTicks(p,w,f,g){
+  // 4 quadrants:
+  // Q4 (91..118, 28 ticks): pressure 0..12 bar (ivory)
+  // Q1 (1..28, 28 ticks): weight 0..60 g (ivory)
+  // Q2 (31..58, 28 ticks): flow 0..6 ml/s (gold)
+  // Q3 (61..88, 28 ticks): group temp 75..100 C (gold)
+  const pN=Math.round(clamp((p||0)/12)*28);
+  const wN=Math.round(clamp((w||0)/60)*28);
+  const fN=Math.round(clamp((f||0)/6)*28);
+  const gN=Math.round(clamp(((g||0)-75)/25)*28);
+  for(let i=0;i<120;i++){
+    const el=dialTickEls[i];if(!el)continue;
+    let on=false,gold=false;
+    if(i>=91&&i<=118){on=(i-91)<pN;}
+    else if(i>=1&&i<=28){on=(i-1)<wN;}
+    else if(i>=31&&i<=58){on=(i-31)<fN;gold=true;}
+    else if(i>=61&&i<=88){on=(i-61)<gN;gold=true;}
+    el.setAttribute('d',on?'M225 18v18':'M225 18v15');
+    el.setAttribute('stroke',on?(gold?'#dbbb7d':'#ece7dd'):'#474643');
+    el.setAttribute('stroke-width',on?'4':'1.6');
+  }
+}
+
+// ---------- Staggered Tab Entrance Motion (Prototype Push) ----------
+function animatePaneEntrance(paneEl){
+  if(motion.matches)return;
+  const parts=Array.from(paneEl.querySelectorAll('.sec-h,.live-grid>div,.drop,.split>aside,.split>.detail-col,.lot-bar,.lot'));
+  if(!parts.length)return;
+  const t0=performance.now(),dur=360;
+  function step(now){
+    const t=clamp((now-t0)/dur);
+    parts.forEach((el,i)=>{
+      const a=easeOut(clamp((t-.04*Math.min(i,7))/.62));
+      el.style.opacity=a;
+      el.style.transform=`translateY(${(1-a)*11}px)`;
+    });
+    if(t<1)requestAnimationFrame(step);
+    else parts.forEach(el=>{el.style.opacity='';el.style.transform='';});
+  }
+  requestAnimationFrame(step);
+}
+
+// ---------- Morphing Spring Modal Sheet (Prototype openForm + Pointer Drag) ----------
+let activeSheet=null,sheetBusy=false,sheetDrag=null;
+function setBackdrop(p){
+  const sh=$('appShell'),dim=$('appDim');
+  sh.style.transform=p>0.001?`scale(${1-.045*p})`:'';
+  sh.style.borderRadius=p>0.001?`${20*p}px`:'';
+  dim.style.opacity=(.55*p).toFixed(3);
+}
+function runAnim(ms,paint,done){
+  if(motion.matches){paint(1);done&&done();return;}
+  const t0=performance.now();sheetBusy=true;paint(0);
+  function frame(now){
+    const p=clamp((now-t0)/ms);paint(p);
+    if(p<1)requestAnimationFrame(frame);
+    else{sheetBusy=false;done&&done();}
+  }
+  requestAnimationFrame(frame);
+}
+function morphSheet(p,y,amount){
+  if(!activeSheet)return;
+  const form=activeSheet.form,g=activeSheet.geom,u=1-p;
+  if(g){
+    const x=g.x*u,dy=g.y*u+y*p;
+    const sx=g.w+(1-g.w)*p,sy=g.h+(1-g.h)*p;
+    form.style.transform=`translate(${x}px,${dy}px) scale(${sx},${sy})`;
+    form.style.borderRadius=`${(22+6*p)/sx}px / ${(22+6*p)/sy}px`;
+    const tone=clamp(p*1.9);
+    form.style.background=`rgb(${[219,187,125].map((v,i)=>Math.round(v+(24-(i===2?1:0)-v)*tone)).join(',')})`;
+    if(activeSheet.origin)activeSheet.origin.style.opacity=clamp(1-5*p);
+  }else{
+    form.style.transform=`translateY(${(1-p)*40+y*p}px) scale(${.95+.05*p})`;
+    form.style.opacity=p;
+  }
+  Array.from(form.children).forEach((el,k)=>{
+    const v=easeOut(clamp((p-.34-.03*k)/.38));
+    el.style.opacity=v;el.style.transform=`translateY(${(1-v)*10}px)`;
+  });
+  setBackdrop(p*amount);
+}
+function closeSheet(y=0,after){
+  if(sheetBusy||!activeSheet)return;
+  const s=activeSheet,h=Math.max(200,s.form.offsetHeight);
+  runAnim(320,t=>morphSheet(1-t*t*(3-2*t),y,1-clamp(y/h)),()=>{
+    if(s.source)s.source.style.visibility='';
+    s.overlay.remove();activeSheet=null;setBackdrop(0);after&&after();
+  });
+}
+function openSheet({title,bodyHtml,submitText,hintText,sourceBtn,extraBtnHtml,onMount,onSubmit}){
+  if(sheetBusy||activeSheet)return;
+  const ov=document.createElement('div');ov.className='sheet-overlay';
+  const form=document.createElement('form');form.className='sheet-form';
+  form.innerHTML=`<div class="sheet-handle"><div class="row sp"><h2>${esc(title)}</h2><button type="button" class="sheet-close" aria-label="关闭">${glyphSvg('close')}</button></div></div>
+    ${bodyHtml}
+    <div class="row" style="margin-top:20px">${extraBtnHtml||''}<button type="submit" class="btn gold sheet-submit" style="margin-top:0;flex:1">${esc(submitText||'保存')}</button></div>
+    <small class="sheet-hint">${esc(hintText||'下滑顶部把手关闭 · 按 Esc 退出')}</small>`;
+  ov.appendChild(form);
+  document.body.appendChild(ov);
+
+  let geom=null,origin=null;
+  if(sourceBtn&&sourceBtn.classList.contains('gold')){
+    const a=sourceBtn.getBoundingClientRect(),b=form.getBoundingClientRect();
+    if(a.width>0&&b.width>0){
+      geom={x:a.left-b.left,y:a.top-b.top,w:a.width/b.width,h:a.height/b.height};
+      origin=sourceBtn.cloneNode(true);origin.classList.add('origin');origin.tabIndex=-1;
+      Object.assign(origin.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px'});
+      ov.appendChild(origin);
+      sourceBtn.style.visibility='hidden';
+    }
+  }
+  activeSheet={overlay:ov,form,source:sourceBtn||null,geom,origin};
+  ov.onclick=e=>{if(e.target===ov&&!sheetBusy&&!sheetDrag)closeSheet(0);};
+  form.querySelector('.sheet-close').onclick=()=>closeSheet(0);
+  form.onsubmit=async e=>{
+    e.preventDefault();if(sheetBusy||sheetDrag)return;
+    try{const r=await onSubmit(form);if(r!==false)closeSheet(0);}
+    catch(err){toast('操作失败：'+(err&&err.message?err.message:String(err)));}
+  };
+  onMount&&onMount(form);
+
+  // Pointer drag-down on handle to dismiss with spring bounce
+  const handle=form.querySelector('.sheet-handle');
+  handle.addEventListener('pointerdown',e=>{
+    if(sheetBusy||sheetDrag||e.target.closest('button'))return;
+    sheetDrag={startY:e.clientY,y:0,v:0,t:e.timeStamp,id:e.pointerId};
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove',e=>{
+    if(!sheetDrag||e.pointerId!==sheetDrag.id)return;
+    const y=Math.max(0,e.clientY-sheetDrag.startY);
+    sheetDrag.v=(y-sheetDrag.y)/Math.max(1,e.timeStamp-sheetDrag.t);
+    sheetDrag.y=y;sheetDrag.t=e.timeStamp;
+    form.style.transform=`translateY(${y}px)`;
+    setBackdrop(1-clamp(y/Math.max(200,form.offsetHeight)));
+  });
+  const endDrag=e=>{
+    if(!sheetDrag||e.pointerId!==sheetDrag.id)return;
+    const d=sheetDrag;sheetDrag=null;
+    const h=Math.max(200,form.offsetHeight);
+    const shouldExit=e.type==='pointerup'&&(d.y>h*.32||(d.y>36&&d.v>.65));
+    if(shouldExit)closeSheet(d.y);
+    else runAnim(460,t=>{
+      const cur=d.y*Math.exp(-6*t)*(Math.cos(10*t)+.6*Math.sin(10*t));
+      form.style.transform=`translateY(${cur}px)`;
+      setBackdrop(1-clamp(Math.max(0,cur)/h));
+    },()=>{form.style.transform='';setBackdrop(1);});
+  };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>handle.addEventListener(ev,endDrag));
+
+  runAnim(420,t=>morphSheet(1-Math.pow(1-t,3)*(1+1.8*t),0,1),()=>{
+    form.style.transform='';form.style.borderRadius='';form.style.background='';
+    Array.from(form.children).forEach(el=>{el.style.opacity='';el.style.transform='';});
+    if(origin)origin.style.opacity=0;
+  });
+}
+
+// ---------- Constants & Data Helpers ----------
+const ST_MAP={0:'待机',1:'预浸',2:'萃取中',3:'萃取结束',4:'热水',5:'冲洗'};
+const FAULT_MAP={1:'水箱缺水',2:'锅炉不加热',3:'冲煮头不加热',4:'蒸汽不加热',5:'锅炉温度传感器故障',6:'冲煮头温度传感器故障',7:'蒸汽温度传感器故障',8:'电源故障',9:'锅炉过温保护'};
+const PROFILE_ZH_MAP={'Manual Pressure':'手动压力','Manual Flow':'手动流量','Classic':'经典意式','Lever':'拉杆萃取','Bloom':'闷蒸','Manual':'手动'};
+const PROFILE_ZH_PREFIXES=Object.keys(PROFILE_ZH_MAP).sort((a,b)=>b.length-a.length);
+const BAD_KEYS=new Set(['__proto__','constructor','prototype']);
+const sanitizeAliases=obj=>{
+  const out={};
+  if(!obj||typeof obj!=='object')return out;
+  for(const k of Object.keys(obj)){
+    if(BAD_KEYS.has(k))continue;
+    const ek=String(k).trim(),v=obj[k];
+    if(!ek||BAD_KEYS.has(ek)||typeof v!=='string')continue;
+    const ev=v.trim();
+    if(ev)out[ek]=ev;
+  }
+  return out;
+};
+const dispProfileName=n=>{
+  const s=String(n||'').trim();
+  if(!s)return '';
+  if(cfg&&cfg.profileAliases&&Object.prototype.hasOwnProperty.call(cfg.profileAliases,s)&&cfg.profileAliases[s])return cfg.profileAliases[s];
+  if(Object.prototype.hasOwnProperty.call(PROFILE_ZH_MAP,s))return PROFILE_ZH_MAP[s];
+  for(const p of PROFILE_ZH_PREFIXES){
+    if(s.startsWith(p)){
+      const rest=s.slice(p.length);
+      if(/^[\s·\-(\/:]/.test(rest))return PROFILE_ZH_MAP[p]+rest;
+    }
+  }
+  return s;
+};
+const shotProfileRaw=s=>String((s&&s.curve)||(s&&s.screenProfile&&s.screenProfile.mode)||'').trim();
+const shotProfileLabel=s=>dispProfileName(shotProfileRaw(s));
+const TASTE_PRESETS=['柑橘','莓果','花香','焦糖','黑巧','坚果','奶油','红茶','热带水果','酒香','蜂蜜','醇厚','平衡','干净','回甘'];
+const DEFECT_PRESETS=['尖酸','焦苦','涩感','水感','杂味','通道喷溅','流速过快','流速过慢'];
+const SENS_KEYS=[['acidity','酸'],['sweetness','甜'],['body','醇'],['aftertaste','余'],['bitterness','苦']];
+const SERIES_DEF=[
+  {k:'p',n:'压力 bar',c:'#eee8df'},
+  {k:'tp',n:'目标线',c:'#aaa49c',dash:1},
+  {k:'f',n:'泵流 ml/s',c:'#85d8f5'},
+  {k:'lf',n:'液流 g/s',c:'#8ad6bb'},
+  {k:'w',n:'液重 g',c:'#dbbb7d'},
+  {k:'r',n:'阻力 R',c:'#cdaae2'},
+  {k:'t',n:'温度 °C',c:'#ee9b7b'}
+];
+const isSameOrigin=/^https?:/.test(location.protocol)&&(/\/mon$/.test(location.pathname)||location.port==='8080');
+
+// ---------- IndexedDB Storage ----------
+const DB_NAME='cuizhi_web_db',STORE='kv';
+let idb=null;
+function openDB(){
+  return new Promise(res=>{
+    if(!window.indexedDB){res(null);return;}
+    try{
+      const r=indexedDB.open(DB_NAME,1);
+      r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
+      r.onsuccess=()=>{idb=r.result;res(idb);};
+      r.onerror=()=>res(null);
+    }catch(_){res(null);}
+  });
+}
+function dbGet(k){
+  return new Promise(res=>{
+    if(!idb){try{res(JSON.parse(localStorage.getItem(k)||'null'));}catch(_){res(null);}return;}
+    try{
+      const tx=idb.transaction(STORE,'readonly').objectStore(STORE).get(k);
+      tx.onsuccess=()=>res(tx.result??null);tx.onerror=()=>res(null);
+    }catch(_){res(null);}
+  });
+}
+function dbSet(k,v){
+  return new Promise(res=>{
+    if(!idb){try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}res();return;}
+    try{
+      const tx=idb.transaction(STORE,'readwrite');tx.objectStore(STORE).put(v,k);
+      tx.oncomplete=()=>res();tx.onerror=()=>res();
+    }catch(_){res();}
+  });
+}
+
+const pad2=n=>n<10?'0'+n:''+n;
+const isoDate=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const todayIso=()=>isoDate(new Date());
+const uuid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n;};
+const zeroSens=()=>({acidity:0,sweetness:0,body:0,aftertaste:0,bitterness:0});
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastTimer=0;
+function toast(msg){
+  const el=$('toast');el.textContent=msg;el.classList.add('on');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),2400);
+}
+function ageOn(roastDate,createdAt){
+  if(!roastDate)return -1;
+  const base=createdAt?new Date(createdAt):new Date();
+  const d=Math.floor((base.getTime()-new Date(roastDate+'T00:00:00').getTime())/86400000);
+  return d<0?0:d;
+}
+function derive(dose,yld,t){
+  const d=num(dose),y=num(yld),s=num(t);
+  return{ratio:d?'1 : '+(y/d).toFixed(2):'—',flow:s?(y/s).toFixed(2)+' g/s':'—'};
+}
+function decodePre(s){
+  let body=s||'',bar='',flow='';
+  const at=body.indexOf('@');
+  if(at>0){
+    const tail=body.slice(at+1);
+    const fm=tail.match(/([\d.]+)ml\/s/);if(fm)flow=fm[1];
+    const bm=tail.match(/([\d.]+)bar/);if(bm)bar=bm[1];
+    body=body.slice(0,at);
+  }
+  if(body.startsWith('时间:'))return{mode:'时间',val:num(body.slice(3))||4,bar,flow};
+  if(body.startsWith('容量:')||body.startsWith('流量:'))return{mode:'流量',val:num(body.slice(3))||8,bar,flow};
+  if(body==='不预浸'||body==='无')return{mode:'无',val:0,bar,flow};
+  const sec=body.match(/(\d+(?:\.\d+)?)\s*s/);
+  return{mode:'时间',val:sec?num(sec[1]):0,bar,flow};
+}
+
+// ---------- Default coffee-log/1.3 AppDoc ----------
+function emptyDoc(){
+  return{
+    app:'萃志',author:'disx',schema:'coffee-log/1.3',
+    exportedAt:new Date().toISOString(),updatedAt:Date.now(),
+    presetId:'kd360x',modes:['恒压','恒流','变压','变流','机器内置曲线'],presetVer:4,
+    machine:{espresso:'KD-360X · Oliware',grinder:''},machineCombos:[],
+    beans:[],shots:[],deleted:[],nickname:'',tasterNames:[],customTags:[],
+    cmpBase:'prev',theme:'classic',logFilter:{bean:'all',mode:'all',star:0,time:'all',from:'',to:'',kw:''}
+  };
+}
+function normalizeDoc(raw){
+  const d=Object.assign(emptyDoc(),raw||{});
+  if(!Array.isArray(d.beans))d.beans=[];
+  if(!Array.isArray(d.shots))d.shots=[];
+  if(!Array.isArray(d.deleted))d.deleted=[];
+  d.beans=d.beans.filter(b=>b&&b.id).map(b=>{
+    const nb=Object.assign({
+      name:'',roast:'中烘',roastDate:todayIso(),note:'',packG:'',packPrice:'',packLeft:'',packLeftAt:'',
+      img:'',updatedAt:Date.now(),brand:'',roaster:'',country:'',process:'',lifeStatus:'正在喝',favorite:false,
+      baseline:{dose:'18',yield:'36',temp:'92',grind:'',time:'28',mode:'恒压',pressure:'9',curve:'',pre:'时间:4s',ramp:'',rpm:'',grindNote:'',segKind:'pressure',opMode:'预设分段',segs:[]}
+    },b);
+    if(!nb.brand&&nb.roaster)nb.brand=nb.roaster;
+    if(!nb.roaster&&nb.brand)nb.roaster=nb.brand;
+    if(Array.isArray(b.batches))nb.batches=b.batches.filter(x=>x&&x.id);
+    return nb;
+  });
+  d.shots=d.shots.filter(s=>s&&s.id).map(s=>{
+    const ns=Object.assign({
+      createdAt:new Date().toISOString(),schema:'coffee-log/1.3',beanId:'',presetId:'kd360x',
+      dose:'18',grind:'',temp:'92',yield:'',time:'',mode:'恒压',pressure:'9',curve:'',pre:'',ramp:'',rpm:'',
+      grindNote:'',misc:'',segs:[],segKind:'pressure',opMode:'预设分段',taste:[],star:0,
+      sensory:zeroSens(),defects:[],note:'',tasters:[],machine:{espresso:d.machine.espresso||'',grinder:d.machine.grinder||''},
+      beanAge:0,updatedAt:new Date(s.createdAt||Date.now()).getTime()
+    },s);
+    const stN=Math.round(Number(ns.star)||0);
+    ns.star=Math.max(0,Math.min(5,Number.isFinite(stN)?stN:0));
+    const sv=zeroSens();
+    if(ns.sensory&&typeof ns.sensory==='object'){
+      SENS_KEYS.forEach(([k])=>{const v=Math.round(Number(ns.sensory[k])||0);sv[k]=Math.max(0,Math.min(5,Number.isFinite(v)?v:0));});
+    }
+    ns.sensory=sv;
+    if(typeof s.batchId==='string'&&s.batchId.trim())ns.batchId=s.batchId.trim();
+    return ns;
+  });
+  d.shots.sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime());
+  return d;
+}
+function mergeDocs(local,remote){
+  const out=normalizeDoc(JSON.parse(JSON.stringify(local)));
+  const rem=normalizeDoc(remote);
+  const bm=new Map(out.beans.map(b=>[b.id,b]));
+  rem.beans.forEach(rb=>{const lb=bm.get(rb.id);if(!lb||(rb.updatedAt||0)>(lb.updatedAt||0))bm.set(rb.id,rb);});
+  const sm=new Map(out.shots.map(s=>[s.id,s]));
+  rem.shots.forEach(rs=>{const ls=sm.get(rs.id);if(!ls||(rs.updatedAt||0)>(ls.updatedAt||0))sm.set(rs.id,rs);});
+  out.beans=[...bm.values()];
+  out.shots=[...sm.values()].sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime());
+  out.updatedAt=Math.max(out.updatedAt||0,rem.updatedAt||0);
+  return out;
+}
+
+// ---------- Oliware v4 .bin Parser ----------
+function readU16(b,o){return b[o]|(b[o+1]<<8);}
+function readI16(b,o){const v=readU16(b,o);return v>=0x8000?v-0x10000:v;}
+function readU32(b,o){return(b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;}
+function parseOliwareShotBin(bytes,sourceFile){
+  if(!bytes||bytes.length<64||bytes[0]!==4)return null;
+  const number=readU16(bytes,2),durMs=readU32(bytes,8),preMs=readU16(bytes,12),
+        chLen=readU16(bytes,16),wDg=readI16(bytes,18),tempC=bytes[30],cnt=readU16(bytes,32);
+  if(chLen>1500||cnt>300||cnt<2)return null;
+  const off=64+chLen;
+  if(off+cnt*10>bytes.length)return null;
+  let pname='';
+  for(let i=0;i<24&&40+i<bytes.length;i++){const c=bytes[40+i];if(!c)break;if(c>=32&&c<127)pname+=String.fromCharCode(c);}
+  pname=pname.trim()||('机内记录 #'+number);
+  const samples=[];let pMax=0,fMax=0,wMax=0;const hasScaleHdr=wDg>0;
+  for(let i=0;i<cnt;i++){
+    const o=off+i*10;
+    const ms=readU16(bytes,o)*100;
+    const pressure=readU16(bytes,o+2)/100;
+    const pdl=readU16(bytes,o+4);
+    const targetPressure=pdl<=2000?pdl/100:undefined;
+    const flow=readU16(bytes,o+6)/100;
+    const wd=readU16(bytes,o+8);
+    const weight=(wd!==0xffff&&wd<=30000&&(hasScaleHdr||wd>0))?wd/10:undefined;
+    if(pressure>pMax)pMax=pressure;
+    if(flow>fMax)fMax=flow;
+    if(weight!==undefined&&weight>wMax)wMax=weight;
+    samples.push({ms,pressure,flow,weight,groupTemp:(tempC>=60&&tempC<=110)?tempC:undefined,
+      state:(preMs>0&&ms<=preMs)?1:2,targetPressure});
+  }
+  const lastMs=samples[samples.length-1].ms;
+  const durSec=Math.max(1,Math.round(Math.max(durMs,lastMs)/1000));
+  const preSec=preMs>=500?Math.round(preMs/100)/10:0;
+  const finalW=wDg>0?Math.round(wDg)/10:(wMax>=0.5?Math.round(wMax*10)/10:0);
+  const profile={
+    version:2,duration:durSec,preinfSec:preSec>0?preSec:undefined,
+    targetTemp:(tempC>=60&&tempC<=110)?tempC:undefined,mode:pname,
+    hasPressure:true,hasFlow:true,pressureMax:Math.round(pMax*10)/10,flowMax:Math.round(fMax*10)/10,
+    weightMax:finalW>0?finalW:undefined,status:'ok',samples,extractedAt:new Date().toISOString()
+  };
+  return{number,profileName:pname,durationSec:durSec,preinfSec:preSec,weightG:finalW,
+    tempC:(tempC>=60&&tempC<=110)?tempC:0,peakBar:Math.round(pMax*10)/10,profile,sourceFile};
+}
+
+// ---------- Curve Analytics & Target Plan ----------
+function analyzeProfile(profile){
+  const samples=(profile&&profile.samples)||[],n=samples.length;
+  const empty={points:[],hasLiquidFlow:false,hasResistance:false,firstDripSec:-1,peakLiquidFlow:0,avgLiquidFlow:0,channelingMs:-1,channelingR:0};
+  if(n<2)return empty;
+  const hasWeight=samples.some(s=>s.weight!==undefined&&s.weight>0.2);
+  const smoothLf=[];let emaLf=0,emaInit=false;
+  for(let i=0;i<n;i++){
+    if(!hasWeight||samples[i].weight===undefined){smoothLf.push(-1);continue;}
+    const tCur=samples[i].ms;let sT=0,sW=0,sTT=0,sTW=0,c=0;
+    for(let j=i;j>=0;j--){
+      if(tCur-samples[j].ms>1000)break;
+      if(samples[j].weight===undefined)continue;
+      const dt=(samples[j].ms-tCur)/1000,w=samples[j].weight;
+      sT+=dt;sW+=w;sTT+=dt*dt;sTW+=dt*w;c++;
+    }
+    let sl=0;if(c>=2){const dn=c*sTT-sT*sT;if(dn>1e-6)sl=(c*sTW-sT*sW)/dn;}
+    const cl=Math.max(0,Math.min(8,sl));
+    emaLf=emaInit?(0.35*cl+0.65*emaLf):cl;emaInit=true;
+    smoothLf.push(Math.round(emaLf*100)/100);
+  }
+  let firstDripMs=-1,streak=0;
+  if(hasWeight){
+    for(let i=0;i<n;i++){
+      if((samples[i].weight||0)>=0.3&&smoothLf[i]>=0.2){
+        if(++streak>=2){firstDripMs=samples[Math.max(0,i-1)].ms;break;}
+      }else streak=0;
+    }
+  }
+  const sPf=[];let emaP=samples[0].flow||0;
+  for(let i=0;i<n;i++){emaP=0.35*(samples[i].flow||0)+0.65*emaP;sPf.push(emaP);}
+  let hasRes=false,peakLf=0,sumLf=0,cntLf=0;const resArr=[],points=[];
+  for(let i=0;i<n;i++){
+    const s=samples[i],lf=smoothLf[i];
+    if(lf>=0){if(lf>peakLf)peakLf=lf;if(firstDripMs>=0&&s.ms>=firstDripMs&&lf>0.05){sumLf+=lf;cntLf++;}}
+    const useL=hasWeight&&firstDripMs>=0&&s.ms>=firstDripMs&&lf>=0.4;
+    const fEff=useL?lf:sPf[i];
+    const inMain=s.state===2||(firstDripMs>=0&&s.ms>=firstDripMs)||(s.state===undefined&&s.ms>=3000);
+    let rVal=-1;
+    if(inMain&&s.pressure>=1&&fEff>=0.4){rVal=Math.min(15,Math.round(s.pressure/(fEff*fEff)*100)/100);hasRes=true;}
+    resArr.push(rVal);points.push({ms:s.ms,liquidFlow:lf,resistance:rVal});
+  }
+  let chanMs=-1,chanR=0;
+  const stableStart=firstDripMs>=0?firstDripMs+2500:5000;
+  for(let i=0;i<n;i++){
+    const curR=resArr[i],curMs=samples[i].ms,curP=samples[i].pressure;
+    if(curR<0||curP<2||curMs<stableStart+1200)continue;
+    for(let j=i-1;j>=0;j--){
+      if(samples[j].ms<stableStart)break;
+      const dt=curMs-samples[j].ms;if(dt<1200)continue;if(dt>2600)break;
+      const pR=resArr[j],pP=samples[j].pressure;
+      if(pR>=1.5&&pP>=2&&curP>=pP*0.85&&curR<=pR*0.62){chanMs=curMs;chanR=curR;break;}
+    }
+    if(chanMs>=0)break;
+  }
+  return{
+    points,hasLiquidFlow:hasWeight&&peakLf>0.05,hasResistance:hasRes,
+    firstDripSec:firstDripMs>=0?Math.round(firstDripMs/100)/10:-1,
+    peakLiquidFlow:Math.round(peakLf*100)/100,avgLiquidFlow:cntLf?Math.round(sumLf/cntLf*100)/100:0,
+    channelingMs:chanMs,channelingR:chanR
+  };
+}
+
+function buildMachineProfilePlan(pObj){
+  if(!pObj||!Array.isArray(pObj.c)||!pObj.c.length)return null;
+  const isFlow=pObj.m===1;
+  const preMs=(pObj.pre>0)?Math.round(pObj.pre*1000):0;
+  const pts=[],raw=[];
+  let curMs=preMs,curVal=0;
+  if(preMs>0){
+    raw.push({ms:0,label:'预浸',color:'#8ad6bb',pri:1},{ms:preMs,label:'主萃',color:'#85d8f5',pri:4});
+  }
+  pObj.c.forEach((st,k)=>{
+    if(!Array.isArray(st)||st.length<3)return;
+    const tgt=(st[0]||0)/10;
+    const durMs=Math.max(1000,Math.round((st[1]||0)*1000));
+    const rampMs=Math.min(durMs,Math.max(0,Math.round((st[2]||0)*1000)));
+    if(k===0)pts.push({ms:curMs,val:rampMs>0?curVal:tgt});
+    if(rampMs>0)pts.push({ms:curMs+rampMs,val:tgt});
+    else if(k>0)pts.push({ms:curMs,val:tgt});
+    pts.push({ms:curMs+durMs,val:tgt});
+    const lbl=isFlow?(tgt.toFixed(1)+'ml'):(tgt.toFixed(tgt%1?1:0)+'bar');
+    raw.push({ms:curMs,label:lbl,color:isFlow?'#85d8f5':'#dbbb7d',pri:3});
+    curMs+=durMs;curVal=tgt;
+  });
+  if(pts.length<2)return null;
+  const totalMs=Math.max(5000,curMs);
+  raw.sort((a,b)=>b.pri-a.pri);
+  const picked=[],gap=totalMs*0.12;
+  raw.forEach(m=>{if(!picked.some(p=>Math.abs(p.ms-m.ms)<gap))picked.push(m);});
+  picked.sort((a,b)=>a.ms-b.ms);
+  return{
+    mode:isFlow?'flow':'pressure',
+    targetTemp:(pObj.tc>=50&&pObj.tc<=110)?pObj.tc:0,
+    targetWeight:pObj.tw||0,
+    preMs,totalMs,
+    pressurePoints:isFlow?[]:pts,
+    flowPoints:isFlow?pts:[],
+    markers:picked
+  };
+}
+
+function buildTargetPlan(profile,shot,stats){
+  const samples=(profile&&profile.samples)||[];
+  let totalMs=Math.max(1000,Math.round((profile.duration||0)*1000));
+  if(samples.length&&samples[samples.length-1].ms>totalMs)totalMs=samples[samples.length-1].ms;
+  let targetTemp=0;
+  if(profile.targetTemp>=60&&profile.targetTemp<=110)targetTemp=profile.targetTemp;
+  else if(shot){const st=num(shot.temp);if(st>=60&&st<=110)targetTemp=st;}
+  let preMs=profile.preinfSec>0?Math.round(profile.preinfSec*1000):0;
+  if(!preMs)samples.forEach(s=>{if(s.state===1&&s.ms>preMs)preMs=s.ms;});
+  let preBar=0;
+  if(shot&&shot.pre){
+    const pr=decodePre(shot.pre);
+    if(!preMs&&pr.mode==='时间'&&pr.val>0)preMs=Math.round(pr.val*1000);
+    const pb=num(pr.bar);if(pb>0&&pb<=15)preBar=pb;
+  }
+  if(preMs>=totalMs)preMs=0;
+  const pressurePoints=[],flowPoints=[],raw=[];
+  if(samples.some(s=>s.targetPressure!==undefined&&s.targetPressure>0.05)){
+    samples.forEach(s=>{if(s.targetPressure!==undefined)pressurePoints.push({ms:s.ms,val:s.targetPressure});});
+  }else if(samples.some(s=>s.targetFlow!==undefined&&s.targetFlow>0.05)){
+    samples.forEach(s=>{if(s.targetFlow!==undefined)flowPoints.push({ms:s.ms,val:s.targetFlow});});
+  }else if(shot){
+    const isFlow=shot.segKind==='flow'||/变流|恒流|变速/.test(shot.mode||'');
+    if(!isFlow){
+      if(preMs>0&&preBar>0){pressurePoints.push({ms:0,val:preBar},{ms:preMs,val:preBar});}
+      const vSegs=(shot.segs||[]).filter(g=>num(g.p)>0);
+      if(vSegs.length&&/变压|分段/.test(shot.mode||'')){
+        let cur=preMs;
+        vSegs.forEach((sg,i)=>{
+          const pv=num(sg.p);
+          const dur=(sg.trig==='到时间'&&num(sg.until)>0)?Math.round(num(sg.until)*1000):Math.max(1000,Math.round((totalMs-cur)/Math.max(1,vSegs.length-i)));
+          const nxt=i===vSegs.length-1?totalMs:Math.min(totalMs,cur+dur);
+          pressurePoints.push({ms:cur,val:pv},{ms:nxt,val:pv});
+          if(i>0||!preMs)raw.push({ms:cur,label:pv+'bar',color:'#85d8f5',pri:3});
+          cur=nxt;
+        });
+      }else{
+        const fp=num(shot.pressure);
+        if(fp>0&&fp<=16)pressurePoints.push({ms:preMs,val:fp},{ms:totalMs,val:fp});
+      }
+    }
+  }
+  const cs=stats||analyzeProfile(profile);
+  if(preMs>0){raw.push({ms:0,label:'预浸',color:'#8ad6bb',pri:1},{ms:preMs,label:'主萃',color:'#85d8f5',pri:4});}
+  if(cs.firstDripSec>=0)raw.push({ms:Math.round(cs.firstDripSec*1000),label:'首滴',color:'#dbbb7d',pri:5});
+  if(cs.channelingMs>=0)raw.push({ms:cs.channelingMs,label:'通道',color:'#ee9b7b',pri:6});
+  let peakMs=-1,peakV=0;
+  samples.forEach(s=>{if(s.pressure>peakV){peakV=s.pressure;peakMs=s.ms;}});
+  if(peakMs>0&&peakV>=3)raw.push({ms:peakMs,label:'峰'+peakV.toFixed(1),color:'#eee8df',pri:2});
+  raw.sort((a,b)=>b.pri-a.pri);
+  const picked=[],gap=totalMs*0.11;
+  raw.forEach(m=>{if(!picked.some(p=>Math.abs(p.ms-m.ms)<gap))picked.push(m);});
+  picked.sort((a,b)=>a.ms-b.ms);
+  return{targetTemp,pressurePoints,flowPoints,markers:picked};
+}
+
+// ---------- Multi-Axis Canvas Chart (Harmonized Warm Obsidian + Gold/Ice Palette) ----------
+function drawChart(canvas,profile,opts){
+  const o=opts||{},vis=o.vis||{p:1,tp:1,f:1,lf:1,w:1,r:0,t:1};
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const rect=canvas.getBoundingClientRect();
+  const W=Math.max(280,Math.round(rect.width)),H=Math.max(200,Math.round(rect.height));
+  if(canvas.width!==W*dpr||canvas.height!==H*dpr){canvas.width=W*dpr;canvas.height=H*dpr;}
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#090908';ctx.fillRect(0,0,W,H);
+
+  const samples=(profile&&profile.samples)||[];
+  const pad={l:38,r:44,t:26,b:24},pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+  const strokePts=(pts,xFn,yFn,col,lw,dash)=>{
+    if(pts.length<2)return;
+    ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.lineCap='round';
+    if(dash)ctx.setLineDash(dash);
+    ctx.beginPath();let started=false;
+    pts.forEach(p=>{
+      const y=yFn(p);if(y===null){started=false;return;}
+      const x=xFn(p);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);
+    });
+    ctx.stroke();ctx.restore();
+  };
+
+  // Standby preset curve preview when no live samples exist
+  if(samples.length<2){
+    const pv=o.previewPlan;
+    if(pv&&((pv.pressurePoints&&pv.pressurePoints.length>=2)||(pv.flowPoints&&pv.flowPoints.length>=2))){
+      const isFlow=pv.mode==='flow';
+      const maxMs=Math.max(5000,pv.totalMs||30000);
+      let pMax=12,fMax=6;
+      (pv.pressurePoints||[]).forEach(pt=>{if(pt.val>pMax-1)pMax=Math.ceil(pt.val+1);});
+      (pv.flowPoints||[]).forEach(pt=>{if(pt.val>fMax-1)fMax=Math.ceil(pt.val+1);});
+      const xOf=ms=>pad.l+(ms/maxMs)*pw;
+      const yP=v=>pad.t+ph-clamp(v/pMax)*ph;
+      const yF=v=>pad.t+ph-clamp(v/fMax)*ph;
+
+      ctx.strokeStyle='#242422';ctx.lineWidth=1;ctx.font='10.5px ui-monospace,monospace';
+      for(let i=0;i<=4;i++){
+        const y=pad.t+ph*(i/4);
+        ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+pw,y);ctx.stroke();
+        ctx.fillStyle=isFlow?'#85d8f5':'#999995';ctx.textAlign='left';
+        ctx.fillText(isFlow?((fMax*(1-i/4)).toFixed(1)+'ml'):((pMax*(1-i/4)).toFixed(0)+'b'),pad.l+pw+4,y+3);
+      }
+      const secStep=maxMs<=20000?5:maxMs<=45000?10:15;
+      ctx.fillStyle='#787773';ctx.textAlign='center';
+      for(let s=0;s*1000<=maxMs;s+=secStep){
+        const x=xOf(s*1000);
+        ctx.save();ctx.strokeStyle='#1c1c1a';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();ctx.restore();
+        ctx.fillText(s+'s',x,H-7);
+      }
+      (pv.markers||[]).forEach(m=>{
+        const x=xOf(m.ms);
+        ctx.save();ctx.strokeStyle=m.color+'55';ctx.setLineDash([3,3]);ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();ctx.restore();
+        ctx.font='600 10px -apple-system,sans-serif';
+        const tw=ctx.measureText(m.label).width+10;
+        const bx=Math.max(pad.l,Math.min(pad.l+pw-tw,x-tw/2));
+        ctx.fillStyle=m.color+'24';ctx.strokeStyle=m.color+'88';ctx.lineWidth=1;
+        ctx.beginPath();ctx.roundRect(bx,5,tw,15,7.5);ctx.fill();ctx.stroke();
+        ctx.fillStyle=m.color;ctx.textAlign='center';ctx.fillText(m.label,bx+tw/2,16);
+      });
+      const pts=isFlow?pv.flowPoints:pv.pressurePoints;
+      const yFn=isFlow?yF:yP;
+      ctx.beginPath();
+      pts.forEach((pt,i)=>{const x=xOf(pt.ms),y=yFn(pt.val);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+      ctx.lineTo(xOf(pts[pts.length-1].ms),pad.t+ph);
+      ctx.lineTo(xOf(pts[0].ms),pad.t+ph);ctx.closePath();
+      const g=ctx.createLinearGradient(0,pad.t,0,pad.t+ph);
+      g.addColorStop(0,isFlow?'rgba(133,216,245,0.16)':'rgba(219,187,125,0.16)');
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=g;ctx.fill();
+      strokePts(pts,pt=>xOf(pt.ms),pt=>yFn(pt.val),isFlow?'#85d8f5':'#dbbb7d',2.0,[6,4]);
+      ctx.fillStyle='#999995';ctx.font='11px -apple-system,sans-serif';ctx.textAlign='left';
+      ctx.fillText(`待机方案预览 · ${isFlow?'目标流速':'目标压力'}${pv.targetTemp?' · '+pv.targetTemp+'°C':''}${pv.targetWeight?' · '+pv.targetWeight+'g':''}`,pad.l+6,pad.t+14);
+      return null;
+    }
+    ctx.fillStyle='#6d6c68';ctx.font='12.5px -apple-system,sans-serif';ctx.textAlign='center';
+    ctx.fillText(o.emptyText||'暂无曲线采样数据',W/2,H/2);return null;
+  }
+  const stats=o.stats||analyzeProfile(profile);
+  const plan=o.plan||buildTargetPlan(profile,o.shot,stats);
+  const ghost=o.ghostPlan||null;
+  const maxMs=Math.max(5000,Math.round((profile.duration||0)*1000),samples[samples.length-1].ms,ghost?ghost.totalMs:0);
+  let pMax=12;
+  samples.forEach(s=>{if(s.pressure>pMax-1)pMax=Math.ceil(s.pressure+1);});
+  plan.pressurePoints.forEach(pt=>{if(pt.val>pMax-1)pMax=Math.ceil(pt.val+1);});
+  if(ghost&&ghost.pressurePoints)ghost.pressurePoints.forEach(pt=>{if(pt.val>pMax-1)pMax=Math.ceil(pt.val+1);});
+  let fMax=Math.max(6,Math.ceil(Math.max(profile.flowMax||0,stats.peakLiquidFlow||0)+0.5));
+  (plan.flowPoints||[]).forEach(pt=>{if(pt.val>fMax-0.5)fMax=Math.ceil(pt.val+0.5);});
+  if(ghost&&ghost.flowPoints)ghost.flowPoints.forEach(pt=>{if(pt.val>fMax-0.5)fMax=Math.ceil(pt.val+0.5);});
+  const wMax=Math.max(40,Math.ceil((profile.weightMax||0)/10)*10+10);
+
+  let tMin=999,tMax=-999;
+  samples.forEach(s=>{const g=s.groupTemp;if(g>=50&&g<=120){if(g<tMin)tMin=g;if(g>tMax)tMax=g;}});
+  if(plan.targetTemp>=60&&plan.targetTemp<=110){if(plan.targetTemp<tMin)tMin=plan.targetTemp;if(plan.targetTemp>tMax)tMax=plan.targetTemp;}
+  const hasTemp=tMin<tMax||tMin<999;
+  if(hasTemp){tMin=Math.floor(tMin-2);tMax=Math.ceil(tMax+2);if(tMax-tMin<6){const mid=(tMin+tMax)/2;tMin=Math.floor(mid-3);tMax=Math.ceil(mid+3);}}
+  else{tMin=86;tMax=96;}
+
+  const xOf=ms=>pad.l+(ms/maxMs)*pw;
+  const yP=v=>pad.t+ph-clamp(v/pMax)*ph;
+  const yF=v=>pad.t+ph-clamp(v/fMax)*ph;
+  const yW=v=>pad.t+ph-clamp(v/wMax)*ph;
+  const yR=v=>pad.t+ph-clamp(v/15)*ph;
+  const yT=v=>pad.t+ph-clamp((v-tMin)/(tMax-tMin))*ph;
+
+  // Horizontal grid
+  ctx.strokeStyle='#242422';ctx.lineWidth=1;ctx.font='10.5px ui-monospace,monospace';
+  for(let i=0;i<=4;i++){
+    const y=pad.t+ph*(i/4);
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+pw,y);ctx.stroke();
+    ctx.fillStyle='#999995';ctx.textAlign='left';
+    ctx.fillText((pMax*(1-i/4)).toFixed(0)+'b',pad.l+pw+4,y+3);
+    if(vis.w&&i%2===0){
+      ctx.fillStyle='#dbbb7d';
+      ctx.fillText((wMax*(1-i/4)).toFixed(0)+'g',pad.l+pw+23,y+3);
+    }
+    if(vis.t&&hasTemp){
+      ctx.fillStyle='#ee9b7b';ctx.textAlign='right';
+      ctx.fillText((tMax-(tMax-tMin)*(i/4)).toFixed(0)+'°',pad.l-4,y+3);
+    }
+  }
+  const secStep=maxMs<=20000?5:maxMs<=45000?10:15;
+  ctx.fillStyle='#787773';ctx.textAlign='center';
+  for(let s=0;s*1000<=maxMs;s+=secStep){
+    const x=xOf(s*1000);
+    ctx.save();ctx.strokeStyle='#1c1c1a';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();ctx.restore();
+    ctx.fillText(s+'s',x,H-7);
+  }
+
+  // Phase pills
+  plan.markers.forEach(m=>{
+    const x=xOf(m.ms);
+    ctx.save();ctx.strokeStyle=m.color+'55';ctx.setLineDash([3,3]);ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();ctx.restore();
+    ctx.font='600 10px -apple-system,sans-serif';
+    const tw=ctx.measureText(m.label).width+10;
+    const bx=Math.max(pad.l,Math.min(pad.l+pw-tw,x-tw/2));
+    ctx.fillStyle=m.color+'24';ctx.strokeStyle=m.color+'88';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(bx,5,tw,15,7.5);ctx.fill();ctx.stroke();
+    ctx.fillStyle=m.color;ctx.textAlign='center';ctx.fillText(m.label,bx+tw/2,16);
+  });
+
+  if(vis.tp&&vis.t&&plan.targetTemp>=60){
+    const yt=yT(plan.targetTemp);
+    ctx.save();ctx.strokeStyle='#ee9b7b88';ctx.setLineDash([4,4]);ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(pad.l,yt);ctx.lineTo(pad.l+pw,yt);ctx.stroke();ctx.restore();
+  }
+
+  // Subtle preset ghost outline behind live curves
+  if(vis.tp&&ghost){
+    if(ghost.pressurePoints&&ghost.pressurePoints.length>=2)
+      strokePts(ghost.pressurePoints,p=>xOf(p.ms),p=>yP(p.val),'rgba(219,187,125,0.28)',1.4,[3,4]);
+    if(ghost.flowPoints&&ghost.flowPoints.length>=2)
+      strokePts(ghost.flowPoints,p=>xOf(p.ms),p=>yF(p.val),'rgba(133,216,245,0.28)',1.4,[3,4]);
+  }
+
+  // Soft ivory pressure area wash
+  if(vis.p){
+    ctx.beginPath();
+    samples.forEach((s,i)=>{const x=xOf(s.ms),y=yP(s.pressure);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    ctx.lineTo(xOf(samples[samples.length-1].ms),pad.t+ph);
+    ctx.lineTo(xOf(samples[0].ms),pad.t+ph);ctx.closePath();
+    const g=ctx.createLinearGradient(0,pad.t,0,pad.t+ph);
+    g.addColorStop(0,'rgba(238,232,223,0.16)');g.addColorStop(1,'rgba(238,232,223,0)');
+    ctx.fillStyle=g;ctx.fill();
+  }
+
+  if(vis.tp&&plan.pressurePoints.length>=2)
+    strokePts(plan.pressurePoints,p=>xOf(p.ms),p=>yP(p.val),'#dbbb7dcc',1.7,[6,4]);
+  if(vis.tp&&plan.flowPoints&&plan.flowPoints.length>=2)
+    strokePts(plan.flowPoints,p=>xOf(p.ms),p=>yF(p.val),'#85d8f5cc',1.7,[6,4]);
+  if(vis.r&&stats.hasResistance)
+    strokePts(stats.points,p=>xOf(p.ms),p=>p.resistance>=0?yR(p.resistance):null,'#cdaae2',1.6);
+  if(vis.w)
+    strokePts(samples,s=>xOf(s.ms),s=>s.weight!==undefined?yW(s.weight):null,'#dbbb7d',1.9);
+  if(vis.f)
+    strokePts(samples,s=>xOf(s.ms),s=>yF(s.flow),'#85d8f5',2.0);
+  if(vis.lf&&stats.hasLiquidFlow)
+    strokePts(stats.points,p=>xOf(p.ms),p=>p.liquidFlow>=0?yF(p.liquidFlow):null,'#8ad6bb',2.0);
+  if(vis.t&&hasTemp)
+    strokePts(samples,s=>xOf(s.ms),s=>(s.groupTemp>=50&&s.groupTemp<=120)?yT(s.groupTemp):null,'#ee9b7b',1.7);
+  if(vis.p)
+    strokePts(samples,s=>xOf(s.ms),s=>yP(s.pressure),'#eee8df',2.35);
+
+  if(o.cursorIdx!==undefined&&o.cursorIdx>=0&&o.cursorIdx<samples.length){
+    const s=samples[o.cursorIdx],x=xOf(s.ms);
+    ctx.save();ctx.strokeStyle='#dbbb7daa';ctx.lineWidth=1;ctx.setLineDash([2,2]);
+    ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();ctx.restore();
+    if(vis.p){ctx.fillStyle='#eee8df';ctx.beginPath();ctx.arc(x,yP(s.pressure),3.8,0,6.29);ctx.fill();}
+  }
+  return{pad,pw,maxMs,samples,stats};
+}
+
+// ---------- AI Prompt Builder ----------
+function buildAiBrewPrompt(bean,shot,sameBeanShots){
+  const lines=['你是一位资深意式咖啡师与萃取数据工程师。请结合以下豆子档案、萃取参数、曲线特征与感官反馈，给出精准的诊断与下一杯调参建议。','','【一、咖啡豆信息】'];
+  if(bean){
+    const age=bean.roastDate?ageOn(bean.roastDate,shot.createdAt):(shot.beanAge||0);
+    const meta=[];
+    const br=bean.brand||bean.roaster;
+    if(br)meta.push('烘焙商:'+br);
+    if(bean.country)meta.push('产地:'+bean.country);
+    if(bean.process)meta.push('处理法:'+bean.process);
+    if(bean.roast)meta.push('烘焙度:'+bean.roast);
+    if(bean.roastDate)meta.push(`烘焙日:${bean.roastDate}（养豆第 ${age} 天）`);
+    lines.push(`- 豆名：${bean.name}${meta.length?'（'+meta.join(' · ')+'）':''}`);
+    if(bean.note)lines.push('- 豆卡备注：'+bean.note);
+  }else lines.push(`- 豆名：未关联豆卡（养豆第 ${shot.beanAge||0} 天）`);
+  const d=derive(shot.dose,shot.yield,shot.time);
+  lines.push('','【二、本次萃取参数】');
+  lines.push(`- 设备：${(shot.machine&&shot.machine.espresso)||'未知咖啡机'} + ${(shot.machine&&shot.machine.grinder)||'未知磨豆机'}`);
+  lines.push(`- 粉量/液重/时长：${shot.dose||'—'} g → ${shot.yield||'—'} g（粉液比 ${d.ratio}），用时 ${shot.time||'—'} s（均流 ${d.flow}）`);
+  lines.push(`- 研磨度：${shot.grind||'—'} ｜ 水温：${shot.temp||'—'} ℃ ｜ 预浸：${shot.pre||'—'} ｜ 模式：${shot.mode}（${shot.pressure||'—'}）`);
+  if(shot.screenProfile&&shot.screenProfile.samples&&shot.screenProfile.samples.length>=2){
+    const sp=shot.screenProfile,cs=analyzeProfile(sp);
+    lines.push('','【三、过程曲线关键特征】');
+    const sum=[`总时长 ${sp.duration}s`,`预浸 ${sp.preinfSec!==undefined?sp.preinfSec+'s':'无'}`,`峰值压力 ${(sp.pressureMax||0).toFixed(1)} bar`,`峰值泵流 ${(sp.flowMax||0).toFixed(1)} ml/s`];
+    if(sp.weightMax>0)sum.push(`液重 ${sp.weightMax.toFixed(1)} g`);
+    if(cs.firstDripSec>=0)sum.push(`首滴时间 ${cs.firstDripSec.toFixed(1)} s`);
+    if(cs.hasLiquidFlow)sum.push(`平滑液流 峰 ${cs.peakLiquidFlow.toFixed(2)} / 均 ${cs.avgLiquidFlow.toFixed(2)} g/s`);
+    sum.push(cs.channelingMs>=0?`疑似通道效应：是（@${(cs.channelingMs/1000).toFixed(1)}s，阻力骤降至 ${cs.channelingR.toFixed(1)}）`:'疑似通道效应：未检出');
+    lines.push('- 摘要：'+sum.join(' · '));
+    const n=sp.samples.length,pick=Math.min(8,n),pts=[];
+    for(let k=0;k<pick;k++){
+      const idx=pick===1?0:Math.round(k*(n-1)/(pick-1)),s=sp.samples[idx],dp=cs.points[idx];
+      pts.push(`${(s.ms/1000).toFixed(1)}s:${s.pressure.toFixed(1)}bar/${s.flow.toFixed(1)}ml${s.weight!==undefined?'/'+s.weight.toFixed(1)+'g':''}${dp&&dp.resistance>=0?'/R='+dp.resistance.toFixed(1):''}`);
+    }
+    lines.push('- 关键节点：'+pts.join(' → '));
+  }
+  lines.push('','【四、感官与品鉴反馈】');
+  lines.push(`- 评分：${shot.star>0?shot.star+'/5 星':'未打星'}`);
+  if(shot.sensory&&SENS_KEYS.some(([k])=>shot.sensory[k]>0))
+    lines.push('- 五维：'+SENS_KEYS.map(([k,l])=>l+(shot.sensory[k]||'–')).join(' '));
+  if(shot.taste&&shot.taste.length)lines.push('- 风味：'+shot.taste.join(' / '));
+  if(shot.defects&&shot.defects.length)lines.push('- 缺陷：'+shot.defects.join(' / '));
+  if(shot.note)lines.push('- 备注：'+shot.note);
+  const others=(sameBeanShots||[]).filter(x=>x.id!==shot.id).slice(0,2);
+  if(others.length){
+    lines.push('','【五、同豆近期对比】');
+    others.forEach((o,i)=>lines.push(`- 历史#${i+1}（${isoDate(new Date(o.createdAt))}）：研磨 ${o.grind||'—'} · ${o.dose||'—'}→${o.yield||'—'}g · ${o.time||'—'}s · ${o.temp||'—'}℃ · ${o.star}星${o.taste.length?' · '+o.taste.join('/'):''}`));
+  }
+  lines.push('','请按以下结构简明回复（控制在 250 字以内）：','1. 萃取状态诊断（是否过萃/欠萃/通道/养豆影响）；','2. 下一杯最优先的单一调整项（明确数值方向，例如研磨粗/细、水温或液重）；','3. 若仍不理想时的备选微调方案。');
+  return lines.join('\n');
+}
+
+// ---------- App State ----------
+let doc=emptyDoc();
+let cfg={host:'',aiUrl:'',aiModel:'deepseek-chat',aiKey:'',profileAliases:{}};
+let selShotId='',beanLifeFilter='正在喝',fsMode='',editorExpanded=true;
+let visLive={p:1,tp:1,f:1,lf:1,w:1,r:0,t:1};
+let visShot={p:1,tp:1,f:1,lf:1,w:1,r:1,t:1};
+let shotCursor=-1,shotGeo=null,fsGeo=null;
+let machineFiles=[];
+
+// Live WS telemetry state
+let ws=null,wsRetry=0,wsConnected=false,wsLastMsgMs=0,wsConnectStartMs=0,wsFailCount=0,wsWatchdog=0,lastState=0,scaleOk=false,lastBrewTarget=0;
+let lastProfileIdx=-1,lastProfileName='',machineProfiles=[],pendingProfileSwitch=null;
+let profileFetchBusy=false,profileFetchRetryTimer=0,lastProfileFetchMs=0,machineProfilesLoaded=false;
+let lastTargetMode=0,lastTargetVal=0;
+let lastFault=0,lastRefill=0,lastPaddle=0,lastStep=0,lastSteps=0;
+let lastSteamEn=false,lastSteamLvl=0,lastSteamWknd=false,steamBusy=false,pendingSteamTarget=-1,pendingSteamUntil=0,maintData=null;
+let liveSamples=[],liveStartMs=0,liveStartW=0,liveRecording=false,heldYield=null;
+
+function apiBase(){
+  if(isSameOrigin&&!cfg.host)return '';
+  return (cfg.host||'').replace(/\/+$/,'');
+}
+function wsUrl(){
+  const b=apiBase();
+  if(!b)return isSameOrigin?(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws':'';
+  return b.replace(/^http/i,'ws')+'/ws';
+}
+async function saveDoc(){doc.updatedAt=Date.now();await dbSet('doc',doc);updateStorageStat();}
+async function saveCfg(){await dbSet('cfg',cfg);}
+function updateStorageStat(){
+  const kb=(JSON.stringify(doc).length/1024).toFixed(1);
+  $('storageStat').textContent=`${doc.beans.length} 款豆子 · ${doc.shots.length} 条记录（约 ${kb} KB）`;
+}
+function updateConnUI(state,label){
+  $('connDot').className='dot '+state;
+  $('connPill').textContent=label;
+  const hostDisp=cfg.host||(isSameOrigin?location.host:'未配置地址');
+  $('setConnDesc').textContent=state==='ok'?`已连接 · ${hostDisp}`:`${label} · ${hostDisp}`;
+}
+
+// ---------- WebSocket & Live Telemetry ----------
+function connectWS(){
+  if(ws){const old=ws;ws=null;try{old.close();}catch(_){}}
+  clearTimeout(wsRetry);wsRetry=0;
+  const url=wsUrl();
+  if(!url){wsConnected=false;updateConnUI('','离线模式');$('btnTare').disabled=true;$('liveProfileSel').disabled=true;$('btnSteamToggle').disabled=true;$('btnEditProfile').disabled=true;return;}
+  updateConnUI('warn','连接中…');
+  wsConnectStartMs=Date.now();
+  let sock;
+  try{sock=new WebSocket(url);}catch(_){updateConnUI('err','连接失败');return;}
+  ws=sock;
+  sock.onopen=()=>{
+    if(ws!==sock)return;
+    wsConnected=true;wsLastMsgMs=Date.now();wsFailCount=0;
+    updateConnUI('ok','已连机');machineProfilesLoaded=false;clearTimeout(profileFetchRetryTimer);fetchMachineProfiles(false,false);fetchMachineControlState(true);
+  };
+  sock.onerror=()=>{
+    if(ws!==sock)return;
+    try{sock.close();}catch(_){}
+  };
+  sock.onclose=()=>{
+    if(ws!==sock)return;
+    ws=null;wsConnected=false;wsFailCount++;
+    updateConnUI('err','重连中…');$('btnTare').disabled=true;$('liveProfileSel').disabled=true;$('btnSteamToggle').disabled=true;$('btnEditProfile').disabled=true;
+    clearTimeout(profileFetchRetryTimer);
+    if(pendingProfileSwitch)finishPendingProfileSwitch(false,'连接断开，方案切换未确认');
+    const delay=wsFailCount<=1?1000:2500;
+    wsRetry=setTimeout(connectWS,delay);
+  };
+  sock.onmessage=e=>{
+    if(ws!==sock)return;
+    wsLastMsgMs=Date.now();wsFailCount=0;
+    let d;try{d=JSON.parse(e.data);}catch(_){return;}
+    onTelemetry(d);
+  };
+}
+function ensureWsAlive(reason){
+  if(document.hidden||!wsUrl())return;
+  const now=Date.now();
+  if(!ws){
+    if(!wsRetry)connectWS();
+    return;
+  }
+  if(ws.readyState===WebSocket.OPEN){
+    const staleLimit=(reason==='resume')?1200:((lastState===1||lastState===2)?1500:3000);
+    if(wsLastMsgMs>0&&(now-wsLastMsgMs)>staleLimit){
+      wsConnected=false;wsFailCount=0;
+      connectWS();
+    }
+  }else if(ws.readyState===WebSocket.CONNECTING){
+    if(wsConnectStartMs>0&&(now-wsConnectStartMs)>4000){
+      wsFailCount++;
+      connectWS();
+    }
+  }else if(ws.readyState===WebSocket.CLOSED&&!wsRetry){
+    connectWS();
+  }
+}
+function startWsWatchdog(){
+  if(wsWatchdog)clearInterval(wsWatchdog);
+  wsWatchdog=setInterval(()=>ensureWsAlive('tick'),500);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ensureWsAlive('resume');});
+  window.addEventListener('pageshow',()=>ensureWsAlive('resume'));
+  window.addEventListener('online',()=>ensureWsAlive('resume'));
+}
+
+function onTelemetry(d){
+  const st=d.s|0;scaleOk=!!d.sc;
+  const fl=d.fl|0,rf=d.rf?1:0,pad=Math.max(0,Math.min(100,d.pad|0)),cs=d.cs|0,ts=d.ts|0;
+  lastFault=fl;lastRefill=rf;lastPaddle=pad;lastStep=cs;lastSteps=ts;
+  const stText=ST_MAP[st]||('运行#'+st);
+  const fb=$('faultBanner');
+  if(fl>0){
+    const fn=FAULT_MAP[fl]||('故障 #'+fl);
+    $('faultText').textContent=`设备告警：${fn}（错误码 ${fl}）`;
+    fb.classList.add('on');
+    $('stPill').textContent='⚠ '+fn;
+    $('stPill').className='pill err';
+    $('dialState').textContent=fn;
+  }else{
+    fb.classList.remove('on');
+    if(rf){
+      $('stPill').textContent='锅炉补水中';
+      $('stPill').className='pill warn';
+      $('dialState').textContent='补水中';
+    }else if((st===1||st===2)&&ts>0&&cs>0){
+      $('stPill').textContent=`${stText} · 第 ${cs}/${ts} 步`;
+      $('stPill').className='pill brew';
+      $('dialState').textContent=`${stText} ${cs}/${ts}`;
+    }else{
+      $('stPill').textContent=stText;
+      $('stPill').className='pill '+(st===1||st===2?'brew':st===0?'live':'');
+      $('dialState').textContent=stText;
+    }
+  }
+  const padEl=$('kPadPill');
+  if(st===1||st===2||pad>=5){
+    padEl.style.display='';
+    padEl.textContent=`拨片 ${pad}%`;
+    padEl.className='pill'+(pad>=5?' warn':'');
+  }else{
+    padEl.style.display='none';
+  }
+  $('btnTare').disabled=!(wsConnected&&scaleOk&&st===0);
+  const nowMs=Date.now();
+  if(typeof d.se==='number'){
+    const seBool=d.se===1;
+    let skipSteam=false;
+    if(pendingSteamTarget>=0){
+      if((seBool?1:0)===pendingSteamTarget){pendingSteamTarget=-1;pendingSteamUntil=0;}
+      else if(nowMs<pendingSteamUntil){skipSteam=true;}
+      else{pendingSteamTarget=-1;pendingSteamUntil=0;}
+    }
+    if(!skipSteam)lastSteamEn=seBool;
+  }
+  if(typeof d.sl==='number'&&d.sl>=0&&d.sl<=7){
+    lastSteamLvl=d.sl|0;
+    if(lastSteamLvl>=1&&$('selSteamLvl').value!==String(lastSteamLvl)&&document.activeElement!==$('selSteamLvl')){
+      $('selSteamLvl').value=String(lastSteamLvl);
+    }
+  }
+  if(typeof d.sw==='number')lastSteamWknd=(d.sw===1);
+  updateSteamUI(st);
+  const psel=$('liveProfileSel');
+  if(typeof d.pf==='string'&&d.pf){
+    lastProfileName=d.pf;
+    $('liveModeTitle').textContent=dispProfileName(d.pf);
+  }
+  if(typeof d.tm==='number')lastTargetMode=d.tm?1:0;
+  if(typeof d.tp==='number')lastTargetVal=d.tp;
+  if(typeof d.pi==='number'&&d.pi>=0){
+    const changed=(lastProfileIdx!==d.pi);
+    lastProfileIdx=d.pi;
+    if(pendingProfileSwitch){
+      if(d.pi===pendingProfileSwitch.idx){
+        finishPendingProfileSwitch(true,'已切换萃取方案：'+dispProfileName(d.pf||pendingProfileSwitch.name||('#'+d.pi)));
+      }
+    }else if(changed){
+      if(machineProfiles.length)psel.value=String(d.pi);
+      if(!liveRecording&&liveSamples.length<2)renderLiveChart();
+    }
+    if(!machineProfilesLoaded&&!profileFetchBusy&&(Date.now()-lastProfileFetchMs>10000)){
+      fetchMachineProfiles(true,true);
+    }
+  }
+  if(machineProfiles.length){
+    psel.disabled=!(wsConnected&&st===0&&!pendingProfileSwitch);
+    psel.title=st===0?'切换机器当前萃取方案':'萃取中不可切换方案';
+    $('btnEditProfile').style.display='';
+    $('btnEditProfile').disabled=!(wsConnected&&st===0);
+  }
+
+  const p=d.p||0,f=d.f||0,w=scaleOk?(d.w||0):0,gRaw=d.g||0,bt=d.bt||0;
+  if(bt>=50&&bt<=105)lastBrewTarget=bt;
+  const gEst=gRaw>=60?(gRaw-4):gRaw;
+  const isBrew=(st===1||st===2),wasBrew=(lastState===1||lastState===2);
+  if(isBrew&&!wasBrew){
+    heldYield=null;
+    liveSamples=[];liveStartMs=Date.now();liveStartW=scaleOk?(d.w||0):0;liveRecording=true;
+  }
+  if(isBrew||liveRecording){
+    const ms=d.t>0?d.t:(Date.now()-liveStartMs);
+    const wNet=scaleOk?Math.max(0,Math.round(((d.w||0)-liveStartW)*10)/10):undefined;
+    const hasTp=(typeof d.tp==='number');
+    liveSamples.push({
+      ms,pressure:+(p).toFixed(2),flow:+(f).toFixed(2),weight:wNet,
+      groupTemp:gEst||undefined,groupRawTemp:gRaw||undefined,boilerTemp:d.b||undefined,state:st,
+      targetPressure:(hasTp&&!lastTargetMode)?+(d.tp).toFixed(2):undefined,
+      targetFlow:(hasTp&&lastTargetMode)?+(d.tp).toFixed(2):undefined
+    });
+    if(liveSamples.length>360)liveSamples.shift();
+    renderLiveChart();
+  }
+  if(!isBrew&&wasBrew&&liveRecording){
+    liveRecording=false;
+    const profEnd=buildLiveProfile();
+    if(profEnd&&profEnd.weightMax>0)heldYield=profEnd.weightMax;
+    if(liveSamples.length>=8&&liveSamples[liveSamples.length-1].ms>=3000){
+      const saved=commitLiveShot();
+      if(saved){
+        $('lastShotBanner').style.display='';
+        $('lastShotText').textContent=`已自动保存本次实时萃取：${saved.time}s · 峰压 ${saved.screenProfile.pressureMax} bar${saved.yield?' · '+saved.yield+' g':''}`;
+        $('btnOpenLastShot').onclick=()=>{selShotId=saved.id;switchTab('shots');renderShots();};
+      }
+    }
+  }
+  const useHeld=(!isBrew&&heldYield!==null);
+  const dispW=useHeld?heldYield:w;
+  $('kP').textContent=p.toFixed(1);
+  $('kF').textContent=f.toFixed(1);
+  $('kWLbl').textContent=useHeld?'上次液重':'液重';
+  $('kW').textContent=useHeld?heldYield.toFixed(1):(scaleOk?w.toFixed(1):'--');
+  $('kG').textContent=gRaw?gEst.toFixed(0):'--';
+  $('kGLbl').textContent=bt?`萃取 · 设定 ${bt}°C`:'萃取估算';
+  $('kT').textContent=((d.t||0)/1000).toFixed(1);
+  $('kGroupRawPill').textContent=`冲煮头实测 ${gRaw||'--'} °C`;
+  $('kBoilerPill').textContent=`锅炉实测 ${d.b||'--'} °C`;
+  $('kSteamPill').textContent=`蒸汽实测 ${d.st||'--'} °C`;
+  updateDialTicks(p,dispW,f,gEst);
+  lastState=st;
+}
+
+function buildLiveProfile(){
+  if(liveSamples.length<2)return null;
+  let pMax=0,fMax=0,wMax=0,preMs=0;
+  liveSamples.forEach(s=>{
+    if(s.pressure>pMax)pMax=s.pressure;if(s.flow>fMax)fMax=s.flow;
+    if(s.weight!==undefined&&s.weight>wMax)wMax=s.weight;
+    if(s.state===1&&s.ms>preMs)preMs=s.ms;
+  });
+  const dur=Math.max(1,Math.round(liveSamples[liveSamples.length-1].ms/100)/10);
+  return{version:2,duration:dur,preinfSec:preMs>=500?Math.round(preMs/100)/10:undefined,targetTemp:lastBrewTarget>=50?lastBrewTarget:undefined,mode:lastProfileName||'实时录制',
+    hasPressure:true,hasFlow:true,pressureMax:+pMax.toFixed(1),flowMax:+fMax.toFixed(1),
+    weightMax:wMax>0?+wMax.toFixed(1):undefined,status:'ok',samples:liveSamples.slice(),extractedAt:new Date().toISOString()};
+}
+function getActiveMachineProfile(){
+  if(lastProfileIdx<0||!machineProfiles.length)return null;
+  return machineProfiles.find(p=>p.i===lastProfileIdx)||null;
+}
+function renderLiveChart(){
+  const prof=buildLiveProfile();
+  const activeP=getActiveMachineProfile();
+  const presetPlan=buildMachineProfilePlan(activeP);
+  if(!prof){
+    const activeDisp=activeP?dispProfileName(activeP.n):'';
+    if(presetPlan){
+      drawChart($('cvLive'),null,{vis:visLive,previewPlan:presetPlan});
+      const kindTxt=presetPlan.mode==='flow'?'目标流速':'目标压力';
+      $('liveMetaShort').textContent=`预设预览 · ${kindTxt} · ${Math.round(presetPlan.totalMs/1000)}s`;
+      $('liveInfo').textContent=`${activeDisp} · ${kindTxt}${activeP.tc?' · 设定 '+activeP.tc+'°C':''}${activeP.tw?' · 目标 '+activeP.tw+'g':''}${activeP.pre?' · 预浸 '+activeP.pre+'s':''} · 萃取开始后自动叠绘实时曲线`;
+      if(fsMode==='live')drawChart($('cvFs'),null,{vis:visLive,previewPlan:presetPlan});
+    }else{
+      const emptyText=activeP?`${activeDisp} 为手动模式（萃取时将实时绘制拨片目标线）`:'暂无曲线采样数据';
+      drawChart($('cvLive'),null,{vis:visLive,emptyText});
+      if(activeP){
+        $('liveMetaShort').textContent=activeP.m?'手动流速模式':'手动压力模式';
+        $('liveInfo').textContent=`${activeDisp} · ${activeP.m?'目标流速':'目标压力'}手动控制${activeP.tc?' · 设定 '+activeP.tc+'°C':''}${activeP.tw?' · 目标 '+activeP.tw+'g':''}`;
+      }
+      if(fsMode==='live')drawChart($('cvFs'),null,{vis:visLive,emptyText});
+    }
+    return;
+  }
+  const cs=analyzeProfile(prof);
+  if(cs.hasLiquidFlow&&cs.points.length)$('kLfPill').textContent=`液流 ${cs.points[cs.points.length-1].liquidFlow.toFixed(1)} g/s`;
+  drawChart($('cvLive'),prof,{vis:visLive,stats:cs,ghostPlan:presetPlan});
+  const tgtTxt=lastTargetVal>0.05?` · 目标 ${lastTargetVal.toFixed(1)}${lastTargetMode?'ml/s':'bar'}`:'';
+  const stepTxt=(lastSteps>0&&lastStep>0)?` · 第 ${lastStep}/${lastSteps} 步`:'';
+  $('liveMetaShort').textContent=`${prof.duration}s · 峰 ${prof.pressureMax} bar${tgtTxt}${stepTxt}`;
+  $('liveInfo').textContent=`采样 ${prof.samples.length} 点 · 时长 ${prof.duration}s · 峰压 ${prof.pressureMax}bar${tgtTxt}${stepTxt}${cs.firstDripSec>=0?' · 首滴 '+cs.firstDripSec+'s':''}${cs.channelingMs>=0?' · ⚠疑似通道':''}`;
+  if(fsMode==='live')drawChart($('cvFs'),prof,{vis:visLive,stats:cs,ghostPlan:presetPlan});
+}
+function inferModeFromProfile(name){
+  if(!name)return '恒压';
+  if(/flow/i.test(name))return '变流';
+  if(/pressure/i.test(name))return '变压';
+  return '机器内置曲线';
+}
+function commitLiveShot(){
+  const prof=buildLiveProfile();if(!prof)return null;
+  const bid=$('liveBeanSel').value||'';
+  const bean=doc.beans.find(b=>b.id===bid)||null;
+  const lastG=prof.samples.find(s=>s.groupTemp>=60)?.groupTemp;
+  const shot=normalizeDoc({shots:[{
+    id:uuid(),createdAt:new Date().toISOString(),beanId:bid,
+    dose:(bean&&bean.baseline&&bean.baseline.dose)||'18',
+    grind:(bean&&bean.baseline&&bean.baseline.grind)||'',
+    temp:lastBrewTarget>=50?String(lastBrewTarget):(lastG?String(Math.round(lastG)):((bean&&bean.baseline&&bean.baseline.temp)||'92')),
+    yield:prof.weightMax?String(prof.weightMax):'',time:String(Math.round(prof.duration)),
+    mode:inferModeFromProfile(lastProfileName),curve:lastProfileName||'',pressure:String(prof.pressureMax),pre:prof.preinfSec?`时间:${prof.preinfSec}s`:'',
+    machine:{espresso:doc.machine.espresso||'KD-360X · Oliware',grinder:doc.machine.grinder||''},
+    beanAge:bean&&bean.roastDate?ageOn(bean.roastDate,new Date().toISOString()):0,
+    screenProfile:prof
+  }]}).shots[0];
+  doc.shots.unshift(shot);saveDoc();renderShots();
+  toast('已保存实时萃取记录');return shot;
+}
+
+// ---------- Machine HTTP Actions ----------
+function finishPendingProfileSwitch(ok,msg){
+  const pend=pendingProfileSwitch;
+  if(!pend)return;
+  clearTimeout(pend.timer);
+  pendingProfileSwitch=null;
+  const sel=$('liveProfileSel');
+  if(ok){
+    const act=lastProfileIdx>=0?lastProfileIdx:pend.idx;
+    if(machineProfiles.length)sel.value=String(act);
+    if(pend.name&&!lastProfileName){lastProfileName=pend.name;$('liveModeTitle').textContent=dispProfileName(pend.name);}
+    if(!liveRecording&&liveSamples.length<2)renderLiveChart();
+  }else{
+    const fallback=lastProfileIdx>=0?lastProfileIdx:pend.prev;
+    if(fallback>=0&&machineProfiles.length)sel.value=String(fallback);
+  }
+  sel.disabled=!(wsConnected&&lastState===0&&machineProfiles.length);
+  if(msg)toast(msg);
+}
+async function fetchMachineProfiles(isRetry,silent){
+  const b=apiBase();if((!b&&!isSameOrigin)||profileFetchBusy)return;
+  profileFetchBusy=true;lastProfileFetchMs=Date.now();
+  let ok=false;
+  try{
+    const r=await fetch(b+'/api/profiles',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    if(!j||!Array.isArray(j.profiles))throw new Error('invalid');
+    machineProfiles=j.profiles;
+    machineProfilesLoaded=true;
+    const sel=$('liveProfileSel');
+    if(!machineProfiles.length){
+      sel.style.display='none';sel.disabled=true;
+      $('btnEditProfile').style.display='none';$('btnEditProfile').disabled=true;
+    }else{
+      sel.innerHTML=machineProfiles.map(p=>`<option value="${p.i}">${esc(dispProfileName(p.n))}</option>`).join('');
+      sel.style.display='';
+      const act=(typeof j.active==='number'&&j.active>=0)?j.active:lastProfileIdx;
+      if(act>=0){
+        lastProfileIdx=act;
+        sel.value=String(act);
+        const found=machineProfiles.find(p=>p.i===act);
+        if(found&&found.n){lastProfileName=found.n;$('liveModeTitle').textContent=dispProfileName(found.n);}
+      }
+      sel.disabled=!(wsConnected&&lastState===0&&!pendingProfileSwitch);
+      $('btnEditProfile').style.display='';
+      $('btnEditProfile').disabled=!(wsConnected&&lastState===0);
+    }
+    if(!liveRecording&&liveSamples.length<2)renderLiveChart();
+    clearTimeout(profileFetchRetryTimer);
+    ok=true;
+  }catch(_){
+    if(!isRetry&&wsConnected){
+      clearTimeout(profileFetchRetryTimer);
+      profileFetchRetryTimer=setTimeout(()=>fetchMachineProfiles(true,!!silent),3000);
+    }else if(isRetry&&!silent){
+      toast('加载机器方案列表失败，稍后将自动重试');
+    }
+  }finally{
+    profileFetchBusy=false;
+    if(ok)clearTimeout(profileFetchRetryTimer);
+  }
+}
+async function switchMachineProfile(idx){
+  const b=apiBase();if(!b&&!isSameOrigin)return;
+  if(pendingProfileSwitch||idx===lastProfileIdx)return;
+  const sel=$('liveProfileSel');
+  const prev=lastProfileIdx;
+  pendingProfileSwitch={idx,prev,name:'',timer:0};
+  sel.disabled=true;
+  try{
+    const r=await fetch(b+'/api/profile?idx='+encodeURIComponent(idx),{method:'POST',headers:{'X-Oliware-Client':'cuizhi-web'}});
+    const j=await r.json();
+    if(r.ok&&j&&j.ok){
+      if(!pendingProfileSwitch)return;
+      pendingProfileSwitch.name=j.name||'';
+      if(lastProfileIdx===idx){
+        finishPendingProfileSwitch(true,'已切换萃取方案：'+dispProfileName(j.name||lastProfileName||('#'+idx)));
+      }else{
+        toast('正在切换方案…');
+        pendingProfileSwitch.timer=setTimeout(()=>finishPendingProfileSwitch(false,'切换方案未生效（机器忙或操作被拒绝）'),2000);
+      }
+    }else{
+      finishPendingProfileSwitch(false,'切换方案失败：'+((j&&j.error)||('HTTP '+r.status)));
+    }
+  }catch(e){
+    finishPendingProfileSwitch(false,'切换方案请求失败：'+e.message);
+  }
+}
+async function doTare(){
+  const b=apiBase();if(!b&&!isSameOrigin)return;
+  try{
+    const r=await fetch(b+'/api/tare',{method:'POST',headers:{'X-Oliware-Client':'cuizhi-web'}});
+    const j=await r.json();
+    if(j.ok){heldYield=null;$('kWLbl').textContent='液重';}
+    toast(j.ok?'已发送蓝牙秤去皮指令':'去皮失败：'+(j.error||'秤未连接或忙'));
+  }catch(e){toast('去皮请求失败：'+e.message);}
+}
+async function syncMachineShots(){
+  const b=apiBase();if(!b&&!isSameOrigin){toast('离线模式：请先点击右上角配置咖啡机地址');openConnDialog();return;}
+  try{
+    const r=await fetch(b+'/api/shots',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    machineFiles=await r.json();
+    if(!Array.isArray(machineFiles))machineFiles=[];
+    machineFiles.sort((a,b)=>String(b.f).localeCompare(String(a.f)));
+    renderMachineFiles();
+    $('machineShotsWrap').style.display='';
+    toast(`机内共 ${machineFiles.length} 条 .bin 记录`);
+  }catch(e){toast('拉取机内列表失败：'+e.message);}
+}
+function importedSet(){return new Set(doc.shots.map(s=>s.machineShotFile).filter(Boolean));}
+function renderMachineFiles(){
+  const have=importedSet();
+  const miss=machineFiles.filter(x=>!have.has(x.f));
+  $('machineShotsInfo').textContent=`机内 ${machineFiles.length} 条，未导入 ${miss.length} 条（点击单条可拉取）`;
+  $('machineShotsList').innerHTML=machineFiles.map(x=>{
+    const on=have.has(x.f);
+    return `<span class="chip ${on?'on':''}" data-mf="${esc(x.f)}">${esc(x.f)} ${on?'✓':''}</span>`;
+  }).join('');
+  $('machineShotsList').querySelectorAll('[data-mf]').forEach(el=>el.onclick=()=>pullOneBin(el.dataset.mf));
+}
+async function pullOneBin(fname,silent){
+  const b=apiBase();
+  try{
+    const r=await fetch(b+'/api/shots/raw?f='+encodeURIComponent(fname),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const buf=new Uint8Array(await r.arrayBuffer());
+    const ok=importBinBytes(buf,fname);
+    if(ok&&!silent){renderMachineFiles();renderShots();toast('已导入 '+fname);}
+    return ok;
+  }catch(e){if(!silent)toast(`拉取 ${fname} 失败：${e.message}`);return false;}
+}
+function importBinBytes(bytes,fname){
+  const parsed=parseOliwareShotBin(bytes,fname);
+  if(!parsed)return false;
+  const exist=doc.shots.find(s=>fname&&s.machineShotFile===fname);
+  if(exist){selShotId=exist.id;return true;}
+  const bid=$('liveBeanSel').value||'';
+  const bean=doc.beans.find(b=>b.id===bid)||null;
+  const pfDisp=dispProfileName(parsed.profileName);
+  const shot=normalizeDoc({shots:[{
+    id:uuid(),createdAt:new Date().toISOString(),beanId:bid,
+    dose:(bean&&bean.baseline&&bean.baseline.dose)||'18',
+    grind:(bean&&bean.baseline&&bean.baseline.grind)||'',
+    temp:parsed.tempC?String(parsed.tempC):'92',
+    yield:parsed.weightG?String(parsed.weightG):'',
+    time:String(parsed.durationSec),mode:inferModeFromProfile(parsed.profileName),curve:parsed.profileName,
+    pressure:String(parsed.peakBar),pre:parsed.preinfSec?`时间:${parsed.preinfSec}s`:'',
+    note:`来自机内 ${fname}（${pfDisp}）`,
+    machine:{espresso:doc.machine.espresso||'KD-360X · Oliware',grinder:doc.machine.grinder||''},
+    beanAge:bean&&bean.roastDate?ageOn(bean.roastDate,new Date().toISOString()):0,
+    screenProfile:parsed.profile,machineShotFile:fname
+  }]}).shots[0];
+  doc.shots.unshift(shot);selShotId=shot.id;saveDoc();return true;
+}
+
+// ---------- UI Navigation & Rendering ----------
+function switchTab(t){
+  document.querySelectorAll('nav.tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+t));
+  const pane=$('pane-'+t);
+  animatePaneEntrance(pane);
+  if(t==='live')renderLiveChart();
+  if(t==='shots'){renderShotDetail();startCupAnim();}
+  if(t==='beans')renderBeans();
+  if(t==='data')fetchMachineControlState(true);
+}
+function renderLegend(elId,vis,onChange){
+  $(elId).innerHTML=SERIES_DEF.map(s=>`<span class="lg ${vis[s.k]?'':'off'}" data-k="${s.k}"><i class="${s.dash?'dash':''}" style="background:${s.c};color:${s.c}"></i>${s.n}</span>`).join('');
+  $(elId).querySelectorAll('.lg').forEach(el=>{
+    el.onclick=()=>{vis[el.dataset.k]=vis[el.dataset.k]?0:1;renderLegend(elId,vis,onChange);onChange();};
+  });
+}
+function refreshBeanSelects(){
+  const opts=['<option value="">不关联豆卡</option>'].concat(doc.beans.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}${b.roast?' ('+esc(b.roast)+')':''}</option>`));
+  const curLive=$('liveBeanSel').value;
+  $('liveBeanSel').innerHTML=opts.join('');
+  if(curLive&&doc.beans.some(b=>b.id===curLive))$('liveBeanSel').value=curLive;
+  else{const act=doc.beans.find(b=>b.lifeStatus==='正在喝');if(act)$('liveBeanSel').value=act.id;}
+  const curFlt=$('fltBean').value||'all';
+  $('fltBean').innerHTML='<option value="all">全部豆子 ﹀</option>'+doc.beans.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  $('fltBean').value=curFlt;
+  $('eBean').innerHTML=opts.join('');
+  const liveB=doc.beans.find(b=>b.id===$('liveBeanSel').value);
+  if(!lastProfileName)$('liveModeTitle').textContent=liveB?liveB.name:(doc.machine.espresso||'Oliware Live');
+}
+
+function dateGroupLabel(isoStr){
+  const d=new Date(isoStr),now=new Date();
+  const sD=isoDate(d),sNow=isoDate(now);
+  if(sD===sNow)return `今天 · ${d.getMonth()+1} 月 ${d.getDate()} 日`;
+  const yest=new Date(now.getTime()-86400000);
+  if(sD===isoDate(yest))return `昨天 · ${d.getMonth()+1} 月 ${d.getDate()} 日`;
+  return `${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`;
+}
+
+function renderShots(){
+  refreshBeanSelects();
+  const fb=$('fltBean').value||'all',kw=($('fltKw').value||'').trim().toLowerCase();
+  const bmap=new Map(doc.beans.map(b=>[b.id,b]));
+  const list=doc.shots.filter(s=>{
+    if(fb!=='all'&&s.beanId!==fb)return false;
+    if(kw){
+      const hay=`${(bmap.get(s.beanId)||{}).name||''} ${shotProfileRaw(s)} ${shotProfileLabel(s)} ${(s.taste||[]).join(' ')} ${(s.defects||[]).join(' ')} ${s.note||''} ${s.machineShotFile||''}`.toLowerCase();
+      if(!hay.includes(kw))return false;
+    }
+    return true;
+  });
+  if((!selShotId||!list.some(x=>x.id===selShotId))&&list.length)selShotId=list[0].id;
+  if(!list.length)selShotId='';
+
+  let html='',lastGrp='';
+  list.forEach(s=>{
+    const grp=dateGroupLabel(s.createdAt);
+    if(grp!==lastGrp){html+=`<div class="group-lbl">${esc(grp)}</div>`;lastGrp=grp;}
+    const b=bmap.get(s.beanId);
+    const tStr=new Date(s.createdAt).toTimeString().slice(0,5);
+    const hasC=s.screenProfile&&s.screenProfile.samples&&s.screenProfile.samples.length>=2;
+    const ch=hasC&&analyzeProfile(s.screenProfile).channelingMs>=0;
+    const wText=s.yield?`${num(s.yield).toFixed(1)} g`:`${s.time||'--'} s`;
+    const pfLbl=shotProfileLabel(s);
+    html+=`<div class="row-item ${s.id===selShotId?'active':''}" data-id="${esc(s.id)}">
+      ${bagSvg(b?b.roast:'中烘')}
+      <div class="meta">
+        <b>${esc(b?b.name:(s.machineShotFile||'未关联豆卡'))}</b>
+        <small>${tStr} · ${esc(pfLbl||s.mode||'恒压')}${ch?' · ⚠通道':''}</small>
+      </div>
+      <div class="val">${esc(wText)}${s.star?`<small>${'★'.repeat(s.star)}</small>`:''}</div>
+    </div>`;
+  });
+  $('shotList').innerHTML=html||'<div class="muted" style="padding:18px 4px">暂无匹配的萃取记录</div>';
+  $('shotList').querySelectorAll('.row-item').forEach(el=>{
+    el.onclick=()=>{selShotId=el.dataset.id;shotCursor=-1;$('aiOut').style.display='none';renderShots();};
+  });
+  renderShotDetail();
+}
+
+function renderShotDetail(){
+  const shot=doc.shots.find(s=>s.id===selShotId);
+  if(!shot){
+    $('shotDetail').style.display='none';
+    $('shotEmpty').style.display='';
+    $('shotEmpty').innerHTML=`<div class="nothing">${HERO_SVG}<h2>还没有萃取记录</h2><p>完成第一杯萃取、同步机内 .bin，或点右上角记一杯。</p><button class="btn gold" id="btnEmptySync">同步机内记录</button></div>`;
+    $('btnEmptySync').onclick=syncMachineShots;
+    const h=$('shotEmpty').querySelector('.hero');
+    if(h)h.onclick=startCupAnim;
+    startCupAnim();
+    return;
+  }
+  cancelAnimationFrame(cupRaf);
+  $('shotEmpty').style.display='none';
+  $('shotDetail').style.display='';
+  const bean=doc.beans.find(b=>b.id===shot.beanId)||null;
+  const pfRaw=shotProfileRaw(shot),pfLbl=dispProfileName(pfRaw);
+  $('sdTitle').textContent=bean?bean.name:(shot.machineShotFile||'萃取详情');
+  const dt=new Date(shot.createdAt);
+  $('sdSub').textContent=`${dt.getMonth()+1} 月 ${dt.getDate()} 日 ${dt.toTimeString().slice(0,5)} · ${pfLbl?pfLbl+' · ':''}${shot.mode||'恒压'}`;
+
+  const d=derive(shot.dose,shot.yield,shot.time);
+  $('mTime').innerHTML=`${esc(shot.time||'--')}<sub>s</sub>`;
+  $('mDose').innerHTML=`${esc(shot.dose||'--')}<sub>g</sub>`;
+  $('mYield').innerHTML=`${esc(shot.yield||'--')}<sub>g</sub>`;
+  $('mRatio').textContent=d.ratio;
+  $('mFlowAvg').textContent=`均流 ${d.flow} · ${shot.temp||'--'}°C`;
+  $('eDerived').textContent=`粉液比 ${d.ratio} · 均流 ${d.flow}`;
+
+  $('eBean').value=shot.beanId||'';
+  $('eDose').value=shot.dose||'';$('eYield').value=shot.yield||'';$('eTime').value=shot.time||'';
+  $('eGrind').value=shot.grind||'';$('eTemp').value=shot.temp||'';$('eCurve').value=pfRaw;$('eMode').value=shot.mode||'恒压';
+  $('ePress').value=shot.pressure||'';$('ePre').value=shot.pre||'';$('eNote').value=shot.note||'';
+  $('shotEditorPanel').style.display=editorExpanded?'':'none';
+  $('btnToggleEdit').textContent=editorExpanded?'收起编辑':'编辑参数';
+
+  $('eStars').innerHTML=[1,2,3,4,5].map(n=>`<span data-n="${n}" class="${n<=(shot.star||0)?'on':''}">★</span>`).join('');
+  $('eStars').querySelectorAll('span').forEach(sp=>{
+    sp.onclick=()=>{const n=+sp.dataset.n;shot.star=(shot.star===n?0:n);renderShotDetail();};
+  });
+  $('eSens').innerHTML=SENS_KEYS.map(([k,l])=>`<div class="sb"><div class="muted">${l}: <b id="sv_${k}">${(shot.sensory&&shot.sensory[k])||0}</b></div><input type="range" min="0" max="5" step="1" data-sk="${k}" value="${(shot.sensory&&shot.sensory[k])||0}"></div>`).join('');
+  $('eSens').querySelectorAll('input').forEach(inp=>{
+    inp.oninput=()=>{if(!shot.sensory)shot.sensory=zeroSens();shot.sensory[inp.dataset.sk]=+inp.value;$('sv_'+inp.dataset.sk).textContent=inp.value;};
+  });
+  const renderChips=(id,presets,arr,cls)=>{
+    const all=[...new Set([...presets,...(arr||[])])];
+    $(id).innerHTML=all.map(t=>`<span class="chip ${cls} ${(arr||[]).includes(t)?'on':''}" data-t="${esc(t)}">${esc(t)}</span>`).join('');
+    $(id).querySelectorAll('.chip').forEach(c=>{
+      c.onclick=()=>{const v=c.dataset.t,i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);renderChips(id,presets,arr,cls);};
+    });
+  };
+  renderChips('eTasteChips',TASTE_PRESETS,shot.taste,'');
+  renderChips('eDefectChips',DEFECT_PRESETS,shot.defects,'def');
+
+  const sp=shot.screenProfile;
+  if(sp&&sp.samples&&sp.samples.length>=2){
+    const cs=analyzeProfile(sp),plan=buildTargetPlan(sp,shot,cs);
+    shotGeo=drawChart($('cvShot'),sp,{vis:visShot,shot,stats:cs,plan,cursorIdx:shotCursor});
+    const bs=[`峰压 ${(sp.pressureMax||0).toFixed(1)} bar`,`峰流 ${(sp.flowMax||0).toFixed(1)} ml/s`];
+    if(sp.preinfSec)bs.push(`预浸 ${sp.preinfSec}s`);
+    if(cs.firstDripSec>=0)bs.push(`首滴 ${cs.firstDripSec}s`);
+    if(cs.hasLiquidFlow)bs.push(`均液流 ${cs.avgLiquidFlow} g/s`);
+    if(plan.targetTemp)bs.push(`目标水温 ${plan.targetTemp}°C`);
+    $('shotBadges').innerHTML=bs.map(x=>`<span class="bdg">${x}</span>`).join('')+
+      (cs.channelingMs>=0?`<span class="bdg warn">⚠ 疑似通道 @${(cs.channelingMs/1000).toFixed(1)}s (R=${cs.channelingR})</span>`:'<span class="bdg good">✓ 未检出明显通道</span>');
+    updateScrubText('shotScrub',sp,cs,shotCursor);
+    if(fsMode==='shot')fsGeo=drawChart($('cvFs'),sp,{vis:visShot,shot,stats:cs,plan,cursorIdx:shotCursor});
+  }else{
+    shotGeo=drawChart($('cvShot'),null,{vis:visShot});
+    $('shotBadges').innerHTML='<span class="bdg">纯参数记录（无过程曲线）</span>';
+    $('shotScrub').textContent='本条记录无过程曲线';
+  }
+}
+
+function updateScrubText(elId,sp,cs,idx){
+  if(!sp||!sp.samples.length)return;
+  const i=(idx>=0&&idx<sp.samples.length)?idx:sp.samples.length-1;
+  const s=sp.samples[i],dp=cs.points[i];
+  const parts=[`t=${(s.ms/1000).toFixed(1)}s`,`压 ${s.pressure.toFixed(2)}bar`];
+  if(s.targetPressure!==undefined)parts.push(`目标压 ${s.targetPressure.toFixed(1)}bar`);
+  if(s.targetFlow!==undefined)parts.push(`目标流 ${s.targetFlow.toFixed(1)}ml/s`);
+  parts.push(`泵流 ${s.flow.toFixed(2)}ml/s`);
+  if(dp&&dp.liquidFlow>=0)parts.push(`液流 ${dp.liquidFlow.toFixed(2)}g/s`);
+  if(s.weight!==undefined)parts.push(`液重 ${s.weight.toFixed(1)}g`);
+  if(dp&&dp.resistance>=0)parts.push(`阻力 ${dp.resistance.toFixed(1)}`);
+  if(s.groupTemp)parts.push(`温度 ${s.groupTemp}°C`);
+  $(elId).textContent=parts.join(' · ');
+}
+
+function bindScrub(canvas,getGeo,onIdx){
+  const pick=e=>{
+    const g=getGeo();if(!g||!g.samples.length)return;
+    const r=canvas.getBoundingClientRect();
+    const cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    const ms=Math.max(0,Math.min(g.maxMs,((cx-g.pad.l)/g.pw)*g.maxMs));
+    let best=0,bd=1e9;
+    g.samples.forEach((s,i)=>{const d=Math.abs(s.ms-ms);if(d<bd){bd=d;best=i;}});
+    onIdx(best);
+  };
+  let down=false;
+  canvas.addEventListener('pointerdown',e=>{down=true;pick(e);});
+  canvas.addEventListener('pointermove',e=>{if(down)pick(e);});
+  window.addEventListener('pointerup',()=>{down=false;});
+}
+
+// ---------- Beans Rack UI (Prototype .lot + Morphing Sheet) ----------
+function beanLeftInfo(b){
+  const batches=Array.isArray(b.batches)?b.batches.filter(x=>x&&x.id):[];
+  const act=batches.length?(batches.slice().reverse().find(x=>!x.finishedAt)||batches[batches.length-1]):null;
+  const openMs=act&&act.openedAt?new Date(act.openedAt).getTime():0;
+  const shots=doc.shots.filter(s=>{
+    if(s.beanId!==b.id)return false;
+    if(!act)return true;
+    if(s.batchId)return s.batchId===act.id;
+    return openMs?new Date(s.createdAt).getTime()>=openMs:true;
+  });
+  const pg=num((act&&act.packG)||b.packG)||250;
+  const pl=(act&&act.packLeft!=null&&act.packLeft!=='')?act.packLeft:b.packLeft;
+  const plAt=(act&&act.packLeftAt)?act.packLeftAt:b.packLeftAt;
+  let left;
+  if(pl!==''&&pl!=null&&!isNaN(parseFloat(pl))){
+    const baseMs=plAt?new Date(plAt).getTime():0;
+    const afterUsed=baseMs?shots.filter(s=>new Date(s.createdAt).getTime()>baseMs).reduce((a,s)=>a+num(s.dose),0):0;
+    left=Math.max(0,parseFloat(pl)-afterUsed);
+  }else{
+    const used=shots.reduce((a,s)=>a+num(s.dose),0);
+    left=Math.max(0,pg-used);
+  }
+  return{pg,left,pct:pg>0?clamp(left/pg)*100:0,batchCount:batches.length};
+}
+function renderBeans(){
+  const cDrink=doc.beans.filter(b=>(b.lifeStatus||'正在喝')==='正在喝').length;
+  const cWish=doc.beans.filter(b=>b.lifeStatus==='想买').length;
+  const cDone=doc.beans.filter(b=>b.lifeStatus==='已喝完').length;
+  $('cntDrink').textContent=cDrink;$('cntWish').textContent=cWish;
+  $('cntDone').textContent=cDone;$('cntAll').textContent=doc.beans.length;
+
+  $('beanFilterBar').querySelectorAll('button[data-blife]').forEach(btn=>{
+    const on=btn.dataset.blife===beanLifeFilter;
+    btn.classList.toggle('ivory',on);
+  });
+
+  const shown=doc.beans.filter(b=>beanLifeFilter==='all'||(b.lifeStatus||'正在喝')===beanLifeFilter);
+  const totalLeft=shown.reduce((a,b)=>a+beanLeftInfo(b).left,0);
+  $('beanTotalLeft').textContent=`剩余总量 ${Math.round(totalLeft)} g`;
+
+  $('beanList').innerHTML=shown.length?shown.map(b=>{
+    const age=b.roastDate?ageOn(b.roastDate,new Date().toISOString()):-1;
+    const info=beanLeftInfo(b);
+    const sub=[b.brand||b.roaster,b.country,b.process,b.roast].filter(Boolean).map(esc).join(' · ')||'未填产地与处理法';
+    const rDateTxt=b.roastDate?`${b.roastDate.slice(5).replace('-',' 月 ')} 日烘焙`:'未填烘焙日';
+    const batchBadge=info.batchCount>1?` <span style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;background:#282216;border:1px solid var(--g);color:var(--g);vertical-align:middle">第 ${info.batchCount} 批</span>`:'';
+    return `<div class="lot" data-bid="${esc(b.id)}">
+      ${bagSvg(b.roast)}
+      <div class="lot-info"><b>${esc(b.name)}${batchBadge}</b><small>${sub}</small></div>
+      <div class="lot-age">${age>=0?`烘焙后 ${age} 天`:'养豆未知'}<small>${esc(rDateTxt)}</small></div>
+      <div class="lot-wt">${Math.round(info.left)}<sub>g</sub><u><i style="width:${info.pct.toFixed(1)}%"></i></u></div>
+      ${glyphSvg('arrow')}
+    </div>`;
+  }).join(''):'<div class="muted" style="padding:36px 4px;text-align:center">当前分类下暂无咖啡豆，点右上角「新增豆子」添加</div>';
+
+  $('beanList').querySelectorAll('.lot').forEach(el=>el.onclick=()=>openBeanSheet(el.dataset.bid,null));
+  refreshBeanSelects();
+}
+
+function openBeanSheet(bid,sourceBtn){
+  const isEdit=!!bid;
+  const b=doc.beans.find(x=>x.id===bid)||{name:'',brand:'',country:'',process:'',roast:'中烘',roastDate:todayIso(),packG:'250',packPrice:'',lifeStatus:'正在喝',note:''};
+  openSheet({
+    title:isEdit?'编辑豆子':'新增豆子',
+    sourceBtn,
+    submitText:'保存豆子',
+    extraBtnHtml:isEdit?'<button type="button" class="btn dan" id="shDelBean" style="height:50px;border-radius:14px;padding:0 18px">删除</button>':'',
+    bodyHtml:`
+      <label class="sheet-field">咖啡豆名称 *<input name="name" required maxlength="32" placeholder="如 花魁 7.0" value="${esc(b.name)}"></label>
+      <label class="sheet-field">烘焙商<input name="brand" maxlength="24" placeholder="选填" value="${esc(b.brand||b.roaster||'')}"></label>
+      <label class="sheet-field">产地<input name="country" maxlength="24" placeholder="如 埃塞俄比亚" value="${esc(b.country)}"></label>
+      <label class="sheet-field">处理法<input name="process" maxlength="16" placeholder="日晒 / 水洗 / 蜜处理" value="${esc(b.process)}"></label>
+      <label class="sheet-field">烘焙程度<select name="roast">${ROASTS.map(r=>`<option ${r===(b.roast||'中烘')?'selected':''}>${r}</option>`).join('')}</select></label>
+      <label class="sheet-field">烘焙日期<input name="roastDate" type="date" value="${esc(b.roastDate||todayIso())}"></label>
+      <label class="sheet-field">包装重量 (g)<input name="packG" type="number" min="1" max="5000" value="${esc(b.packG||'250')}"></label>
+      <label class="sheet-field">价格 (元)<input name="packPrice" inputmode="decimal" placeholder="选填" value="${esc(b.packPrice||'')}"></label>
+      <label class="sheet-field">状态<select name="lifeStatus">${['正在喝','想买','已喝完'].map(l=>`<option ${l===(b.lifeStatus||'正在喝')?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label class="sheet-field col">风味描述 / 备注<textarea name="note" placeholder="记录风味轮、养豆建议…">${esc(b.note||'')}</textarea></label>`,
+    onMount:form=>{
+      const del=form.querySelector('#shDelBean');
+      if(del)del.onclick=()=>{
+        if(!confirm('确定删除这款豆子？'))return;
+        doc.deleted.push({kind:'bean',id:bid,at:Date.now()});
+        doc.beans=doc.beans.filter(x=>x.id!==bid);
+        saveDoc();renderBeans();toast('已删除豆子');closeSheet(0);
+      };
+    },
+    onSubmit:form=>{
+      const fd=new FormData(form);
+      const name=String(fd.get('name')||'').trim();
+      if(!name){toast('请填写豆名');return false;}
+      let target=doc.beans.find(x=>x.id===bid);
+      if(!target){target=normalizeDoc({beans:[{id:uuid(),name}]}).beans[0];doc.beans.unshift(target);}
+      const br=String(fd.get('brand')||'').trim();
+      Object.assign(target,{
+        name,brand:br,roaster:br,
+        country:String(fd.get('country')||'').trim(),
+        process:String(fd.get('process')||'').trim(),
+        roast:String(fd.get('roast')||'中烘'),
+        roastDate:String(fd.get('roastDate')||todayIso()),
+        packG:String(fd.get('packG')||'250').trim(),
+        packPrice:String(fd.get('packPrice')||'').trim(),
+        lifeStatus:String(fd.get('lifeStatus')||'正在喝'),
+        note:String(fd.get('note')||'').trim(),
+        updatedAt:Date.now()
+      });
+      saveDoc();renderBeans();toast('已保存豆子');return true;
+    }
+  });
+}
+
+function openNewShotSheet(sourceBtn){
+  const curBid=$('liveBeanSel').value||'';
+  const beanOpts=['<option value="">不关联豆卡</option>'].concat(doc.beans.map(b=>`<option value="${esc(b.id)}" ${b.id===curBid?'selected':''}>${esc(b.name)}</option>`)).join('');
+  openSheet({
+    title:'记一杯',
+    sourceBtn,
+    submitText:'保存记录',
+    bodyHtml:`
+      <label class="sheet-field">本杯咖啡豆<select name="beanId">${beanOpts}</select></label>
+      <label class="sheet-field">粉量 (g)<input name="dose" type="number" step=".1" min="1" max="50" value="18" required></label>
+      <label class="sheet-field">液重 (g)<input name="yield" type="number" step=".1" min="1" max="200" value="36" required></label>
+      <label class="sheet-field">萃取时间 (s)<input name="time" type="number" step=".1" min="1" max="300" value="28" required></label>
+      <label class="sheet-field">水温 (°C)<input name="temp" type="number" step=".5" min="60" max="105" value="92"></label>
+      <label class="sheet-field">研磨度<input name="grind" placeholder="如 12.5"></label>
+      <label class="sheet-field">萃取模式<select name="mode"><option>恒压</option><option>恒流</option><option>变压</option><option>变流</option><option>机器内置曲线</option></select></label>`,
+    onSubmit:form=>{
+      const fd=new FormData(form);
+      const bid=String(fd.get('beanId')||'');
+      const b=doc.beans.find(x=>x.id===bid)||null;
+      const s=normalizeDoc({shots:[{
+        id:uuid(),createdAt:new Date().toISOString(),beanId:bid,
+        dose:String(fd.get('dose')||'18'),yield:String(fd.get('yield')||'36'),
+        time:String(fd.get('time')||'28'),temp:String(fd.get('temp')||'92'),
+        grind:String(fd.get('grind')||'').trim(),mode:String(fd.get('mode')||'恒压'),
+        pressure:'9',beanAge:b&&b.roastDate?ageOn(b.roastDate,new Date().toISOString()):0
+      }]}).shots[0];
+      doc.shots.unshift(s);selShotId=s.id;saveDoc();renderShots();toast('已记录新的一杯');return true;
+    }
+  });
+}
+
+// ---------- Connection Dialog ----------
+function openConnDialog(){$('cfgHost').value=cfg.host||'';$('connMask').classList.add('on');}
+function closeConnDialog(){$('connMask').classList.remove('on');}
+
+// ---------- AI Direct Call ----------
+async function runAiDiagnosis(){
+  const shot=doc.shots.find(s=>s.id===selShotId);if(!shot)return;
+  if(!cfg.aiUrl||!cfg.aiKey){toast('请先在「设置 → 萃取分析」配置 AI 地址与密钥');switchTab('data');switchSetPane('ai');return;}
+  const bean=doc.beans.find(b=>b.id===shot.beanId)||null;
+  const prompt=buildAiBrewPrompt(bean,shot,doc.shots.filter(s=>s.beanId&&s.beanId===shot.beanId));
+  const out=$('aiOut');out.style.display='';out.textContent='正在请求 AI 分析…';
+  try{
+    const r=await fetch(cfg.aiUrl,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.aiKey},
+      body:JSON.stringify({model:cfg.aiModel||'deepseek-chat',messages:[{role:'user',content:prompt}],temperature:0.4})
+    });
+    const j=await r.json();
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    out.textContent=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||JSON.stringify(j);
+  }catch(e){out.textContent='AI 请求失败：'+e.message+'\n（若浏览器提示跨域 CORS，请点击「复制诊断提示词」手动粘贴）';}
+}
+
+// ---------- Settings Sub-Pane Switch ----------
+function switchSetPane(key){
+  $('setNav').querySelectorAll('.opt-row').forEach(r=>r.classList.toggle('active',r.dataset.set===key));
+  ['machine','backup','ai'].forEach(k=>{$('set-'+k).style.display=k===key?'':'none';});
+}
+
+// ---------- Fullscreen Modal ----------
+function openFs(mode){
+  fsMode=mode;$('fsModal').classList.add('on');
+  if(mode==='live'){
+    $('fsTitle').textContent='实时萃取曲线（全屏）';$('fsSub').textContent='';
+    renderLegend('lgFs',visLive,()=>renderLiveChart());renderLiveChart();
+  }else{
+    $('fsTitle').textContent=$('sdTitle').textContent;$('fsSub').textContent=$('sdSub').textContent;
+    renderLegend('lgFs',visShot,()=>renderShotDetail());renderShotDetail();
+  }
+}
+
+// ---------- Profile Name Alias Manager & Shot Share/Import ----------
+function updateAliasStat(){
+  const el=$('aliasStat');if(!el)return;
+  const n=Object.keys(cfg.profileAliases||{}).length;
+  el.textContent=n?`已自定义 ${n} 条`:'使用内置默认';
+}
+function refreshProfileLabelsUI(){
+  updateAliasStat();
+  if(machineProfiles.length){
+    const sel=$('liveProfileSel'),cur=sel.value;
+    sel.innerHTML=machineProfiles.map(p=>`<option value="${p.i}">${esc(dispProfileName(p.n))}</option>`).join('');
+    if(cur)sel.value=cur;
+  }
+  if(lastProfileName)$('liveModeTitle').textContent=dispProfileName(lastProfileName);
+  renderLiveChart();
+  renderShots();
+}
+function openAliasSheet(sourceBtn){
+  const known=new Set([...Object.keys(PROFILE_ZH_MAP),...Object.keys(cfg.profileAliases||{})]);
+  machineProfiles.forEach(p=>{if(p&&p.n)known.add(String(p.n).trim());});
+  doc.shots.forEach(s=>{const r=shotProfileRaw(s);if(r&&!/^机内记录 #/.test(r))known.add(r);});
+  const rows=[...known].filter(Boolean).map(k=>({
+    en:k,zh:(cfg.profileAliases&&cfg.profileAliases[k])||'',def:PROFILE_ZH_MAP[k]||''
+  }));
+  const rowHtml=(en,zh,def)=>`<div class="row alias-row" style="gap:8px;margin-bottom:8px">
+    <input class="al-en" placeholder="机内英文方案名" value="${esc(en)}" style="flex:1;min-width:0;background:#121211;border:var(--l);border-radius:10px;padding:8px 10px;font-size:13.5px">
+    <span class="muted">→</span>
+    <input class="al-zh" placeholder="${esc(def||'中文显示名')}" value="${esc(zh)}" style="flex:1;min-width:0;background:#121211;border:var(--l);border-radius:10px;padding:8px 10px;font-size:13.5px">
+    <button type="button" class="btn sm dan al-del" title="清空/移除">×</button>
+  </div>`;
+  openSheet({
+    title:'方案中文名称映射表',
+    sourceBtn,
+    submitText:'保存映射表',
+    extraBtnHtml:'<button type="button" class="btn" id="shAddAlias" style="height:50px;border-radius:14px;padding:0 16px">+ 新增一条</button>',
+    hintText:'留空中文名则使用默认名称；自动同步到实时方案下拉框与全部萃取记录',
+    bodyHtml:`<div id="aliasRows" style="margin-top:6px">${rows.map(r=>rowHtml(r.en,r.zh,r.def)).join('')}</div>`,
+    onMount:form=>{
+      const box=form.querySelector('#aliasRows');
+      const bindDel=el=>el.querySelectorAll('.al-del').forEach(btn=>btn.onclick=()=>btn.closest('.alias-row').remove());
+      bindDel(box);
+      form.querySelector('#shAddAlias').onclick=()=>{
+        const tmp=document.createElement('div');tmp.innerHTML=rowHtml('','','');
+        const nr=tmp.firstElementChild;box.appendChild(nr);bindDel(nr);nr.querySelector('.al-en').focus();
+      };
+    },
+    onSubmit:async form=>{
+      const next={};
+      form.querySelectorAll('.alias-row').forEach(r=>{
+        const en=r.querySelector('.al-en').value.trim();
+        const zh=r.querySelector('.al-zh').value.trim();
+        if(en&&zh&&!BAD_KEYS.has(en))next[en]=zh;
+      });
+      cfg.profileAliases=next;
+      await saveCfg();refreshProfileLabelsUI();toast('方案映射表已保存');return true;
+    }
+  });
+}
+
+function buildSingleShotExport(shot){
+  const bean=doc.beans.find(b=>b.id===shot.beanId)||null;
+  const pfRaw=shotProfileRaw(shot);
+  const aliases={};
+  if(pfRaw&&cfg.profileAliases&&cfg.profileAliases[pfRaw])aliases[pfRaw]=cfg.profileAliases[pfRaw];
+  const out=emptyDoc();
+  out.kind='single-shot';
+  out.exportedAt=new Date().toISOString();
+  out.updatedAt=Date.now();
+  out.machine=Object.assign({},doc.machine);
+  out.beans=bean?[bean]:[];
+  out.shots=[shot];
+  if(Object.keys(aliases).length)out.profileAliases=aliases;
+  return out;
+}
+function buildShotShareText(shot){
+  const bean=doc.beans.find(b=>b.id===shot.beanId)||null;
+  const d=derive(shot.dose,shot.yield,shot.time);
+  const pf=shotProfileLabel(shot)||shot.mode||'恒压';
+  const dt=new Date(shot.createdAt);
+  const lines=[
+    `【Oliware 萃取记录】${bean?bean.name:(shot.machineShotFile||'未关联豆卡')}`,
+    `时间：${dt.getFullYear()}-${pad2(dt.getMonth()+1)}-${pad2(dt.getDate())} ${dt.toTimeString().slice(0,5)}`,
+    `方案：${pf}（${shot.mode||'恒压'}）`,
+    `参数：粉 ${shot.dose||'--'}g → 液 ${shot.yield||'--'}g（${d.ratio}）｜用时 ${shot.time||'--'}s（均流 ${d.flow}）｜水温 ${shot.temp||'--'}°C${shot.grind?'｜研磨 '+shot.grind:''}`
+  ];
+  if(shot.screenProfile&&shot.screenProfile.samples&&shot.screenProfile.samples.length>=2){
+    const sp=shot.screenProfile,cs=analyzeProfile(sp);
+    lines.push(`曲线：峰压 ${(sp.pressureMax||0).toFixed(1)} bar｜峰流 ${(sp.flowMax||0).toFixed(1)} ml/s${sp.preinfSec?'｜预浸 '+sp.preinfSec+'s':''}${cs.firstDripSec>=0?'｜首滴 '+cs.firstDripSec+'s':''}`);
+  }
+  if(shot.star)lines.push(`评分：${'★'.repeat(shot.star)} (${shot.star}/5)`);
+  if(shot.taste&&shot.taste.length)lines.push(`风味：${shot.taste.join(' / ')}`);
+  if(shot.note)lines.push(`备注：${shot.note}`);
+  return lines.join('\n');
+}
+function openShareShotSheet(sourceBtn){
+  const shot=doc.shots.find(s=>s.id===selShotId);if(!shot)return;
+  const payload=buildSingleShotExport(shot);
+  const jsonStr=JSON.stringify(payload);
+  const summary=buildShotShareText(shot);
+  const bean=doc.beans.find(b=>b.id===shot.beanId)||null;
+  const safeName=(bean?bean.name:(shot.machineShotFile||'shot')).replace(/[^\w\u4e00-\u9fa5-]+/g,'_').slice(0,24);
+  const fname=`oliware-shot-${safeName}-${isoDate(new Date(shot.createdAt))}.json`;
+  const canNativeShare=typeof navigator.share==='function';
+  openSheet({
+    title:'分享本条萃取记录',
+    sourceBtn,
+    submitText:'导出单条 JSON 文件',
+    hintText:'导出的 JSON 包含完整过程曲线与关联豆卡，可直接导入任意 Oliware 网页或「萃志」App',
+    bodyHtml:`
+      <div class="muted" style="margin:4px 0 10px;line-height:1.5">${esc(summary).replace(/\n/g,'<br>')}</div>
+      <div class="row" style="gap:8px;margin:12px 0">
+        <button type="button" class="btn sm" id="shCopyJson">复制分享 JSON</button>
+        <button type="button" class="btn sm" id="shCopySummary">复制文字摘要</button>
+        ${canNativeShare?'<button type="button" class="btn sm" id="shSysShare">系统分享</button>':''}
+      </div>
+      <label class="sheet-field col">分享数据包（coffee-log/1.3 JSON）<textarea id="shJsonPreview" readonly class="mono" style="min-height:96px;font-size:11.5px">${esc(jsonStr)}</textarea></label>`,
+    onMount:form=>{
+      form.querySelector('#shCopyJson').onclick=async()=>{
+        try{await navigator.clipboard.writeText(jsonStr);toast('分享 JSON 已复制，对方可在「导入」中粘贴');}
+        catch(_){form.querySelector('#shJsonPreview').select();toast('请长按或按 Ctrl+C 复制下方 JSON');}
+      };
+      form.querySelector('#shCopySummary').onclick=async()=>{
+        try{await navigator.clipboard.writeText(summary);toast('文字摘要已复制');}
+        catch(_){toast('复制失败，请手动选中上方摘要');}
+      };
+      const sysBtn=form.querySelector('#shSysShare');
+      if(sysBtn)sysBtn.onclick=async()=>{
+        try{
+          const file=new File([jsonStr],fname,{type:'application/json'});
+          if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({title:'Oliware 萃取记录',text:summary,files:[file]});
+          else await navigator.share({title:'Oliware 萃取记录',text:summary+'\n\n'+jsonStr});
+        }catch(e){if(e&&e.name!=='AbortError')toast('系统分享未完成：'+e.message);}
+      };
+    },
+    onSubmit:()=>{
+      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');a.href=url;a.download=fname;a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      toast('已导出 '+fname);return true;
+    }
+  });
+}
+
+async function importSharedJsonPayload(raw,mode='merge'){
+  if(!raw||typeof raw!=='object')throw new Error('JSON 格式无效');
+  if(!Array.isArray(raw.shots)&&!Array.isArray(raw.beans)){
+    if(raw.id&&(raw.createdAt||raw.screenProfile))raw={shots:[raw],beans:[]};
+    else throw new Error('未包含有效的 shots 或 beans 数据');
+  }
+  const prevIds=new Set(doc.shots.map(s=>s.id));
+  const incomingShots=Array.isArray(raw.shots)?raw.shots:[];
+  doc=mode==='replace'?normalizeDoc(raw):mergeDocs(doc,raw);
+  if(raw.profileAliases&&typeof raw.profileAliases==='object'){
+    cfg.profileAliases=Object.assign(sanitizeAliases(cfg.profileAliases),sanitizeAliases(raw.profileAliases));
+    await saveCfg();
+  }
+  if(incomingShots.length&&incomingShots[0]&&incomingShots[0].id)selShotId=incomingShots[0].id;
+  await saveDoc();
+  const addedShots=mode==='replace'?doc.shots.length:doc.shots.filter(s=>!prevIds.has(s.id)).length;
+  return{addedShots,totalIncoming:incomingShots.length};
+}
+function openImportShotSheet(sourceBtn){
+  openSheet({
+    title:'导入萃取记录',
+    sourceBtn,
+    submitText:'导入粘贴的 JSON',
+    extraBtnHtml:'<button type="button" class="btn" id="shPickFiles" style="height:50px;border-radius:14px;padding:0 16px">选择 .bin / .json 文件</button>',
+    hintText:'支持 Oliware 机内 .bin、单条分享 JSON 或「萃志」完整备份 JSON（按 ID 智能合并）',
+    bodyHtml:`<label class="sheet-field col">粘贴分享的 JSON 数据<textarea id="shPasteJson" class="mono" style="min-height:130px;font-size:12px" placeholder="将他人分享的 coffee-log/1.3 JSON 粘贴到此处…"></textarea></label>`,
+    onMount:form=>{
+      form.querySelector('#shPickFiles').onclick=()=>{closeSheet(0,()=>$('fileBin').click());};
+    },
+    onSubmit:form=>{
+      const txt=form.querySelector('#shPasteJson').value.trim();
+      if(!txt){toast('请先粘贴 JSON，或点左侧按钮选择本地文件');return false;}
+      try{
+        const raw=JSON.parse(txt);
+        importSharedJsonPayload(raw,'merge').then(res=>{
+          refreshProfileLabelsUI();renderBeans();
+          toast(`导入成功：处理 ${res.totalIncoming} 条记录（新增 ${res.addedShots} 条）`);
+        }).catch(err=>toast('导入失败：'+err.message));
+        return true;
+      }catch(e){toast('JSON 解析失败：'+e.message);return false;}
+    }
+  });
+}
+
+// ---------- File Import ----------
+async function handleFiles(files){
+  let binOk=0,jsonOk=0;
+  for(const f of files){
+    if(/\.json$/i.test(f.name)){
+      try{const raw=JSON.parse(await f.text());await importSharedJsonPayload(raw,'merge');jsonOk++;}
+      catch(e){toast('JSON 解析失败：'+e.message);}
+    }else if(/\.bin$/i.test(f.name)){
+      const buf=new Uint8Array(await f.arrayBuffer());
+      if(importBinBytes(buf,f.name))binOk++;
+    }
+  }
+  if(binOk||jsonOk){refreshProfileLabelsUI();renderBeans();toast(`导入完成：${binOk} 条 .bin，${jsonOk} 份 JSON`);}
+  else toast('未识别到有效的 Oliware v4 .bin 或萃志 JSON 文件');
+}
+
+// ---------- Event Bindings ----------
+document.querySelectorAll('nav.tabs .tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+$('btnTare').onclick=doTare;
+$('connPillBtn').onclick=openConnDialog;
+$('btnOpenConn').onclick=openConnDialog;
+$('btnCloseConn').onclick=closeConnDialog;
+$('connMask').onclick=e=>{if(e.target===$('connMask'))closeConnDialog();};
+$('btnClearHost').onclick=()=>{$('cfgHost').value='';$('cfgHost').focus();};
+$('liveBeanSel').onchange=refreshBeanSelects;
+$('liveProfileSel').onchange=e=>switchMachineProfile(parseInt(e.target.value,10));
+
+$('btnClearLive').onclick=()=>{heldYield=null;$('kWLbl').textContent='液重';liveSamples=[];renderLiveChart();if(!buildMachineProfilePlan(getActiveMachineProfile())){$('liveInfo').textContent='画布已清空';$('liveMetaShort').textContent='等待数据';}};
+$('btnSaveLive').onclick=()=>{if(!commitLiveShot())toast('当前无有效实时曲线可保存');};
+$('btnFsLive').onclick=()=>openFs('live');
+$('btnShareShot').onclick=e=>openShareShotSheet(e.currentTarget);
+$('btnFsShot').onclick=()=>openFs('shot');
+$('btnCloseFs').onclick=()=>{fsMode='';$('fsModal').classList.remove('on');};
+
+$('btnSyncMachine').onclick=syncMachineShots;
+$('btnHideMachine').onclick=()=>$('machineShotsWrap').style.display='none';
+$('btnPullAllNew').onclick=async()=>{
+  const have=importedSet(),todo=machineFiles.filter(x=>!have.has(x.f));
+  if(!todo.length){toast('机内记录已全部导入');return;}
+  let ok=0;for(const x of todo){if(await pullOneBin(x.f,true))ok++;}
+  renderMachineFiles();renderShots();toast(`批量拉取完成：新增 ${ok}/${todo.length} 条`);
+};
+$('btnImportBin').onclick=e=>openImportShotSheet(e.currentTarget);
+$('fileBin').onchange=e=>{if(e.target.files.length)handleFiles(e.target.files);e.target.value='';};
+const drop=$('dropBin');
+drop.onclick=()=>$('fileBin').click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files.length)handleFiles(e.dataTransfer.files);};
+
+$('btnNewShot').onclick=e=>openNewShotSheet(e.currentTarget);
+$('btnToggleEdit').onclick=()=>{editorExpanded=!editorExpanded;renderShotDetail();};
+$('btnSaveShot').onclick=()=>{
+  const s=doc.shots.find(x=>x.id===selShotId);if(!s)return;
+  s.beanId=$('eBean').value;s.dose=$('eDose').value;s.yield=$('eYield').value;s.time=$('eTime').value;
+  s.grind=$('eGrind').value;s.temp=$('eTemp').value;s.curve=$('eCurve').value.trim();s.mode=$('eMode').value;s.pressure=$('ePress').value;
+  s.pre=$('ePre').value;s.note=$('eNote').value;s.updatedAt=Date.now();
+  saveDoc();renderShots();toast('已保存修改');
+};
+$('btnDelShot').onclick=()=>{
+  if(!confirm('确定删除这条萃取记录？'))return;
+  doc.deleted.push({kind:'shot',id:selShotId,at:Date.now()});
+  doc.shots=doc.shots.filter(x=>x.id!==selShotId);selShotId='';
+  saveDoc();renderShots();toast('已删除');
+};
+$('fltBean').onchange=renderShots;
+$('fltKw').oninput=renderShots;
+
+$('btnCopyAi').onclick=async()=>{
+  const s=doc.shots.find(x=>x.id===selShotId);if(!s)return;
+  const b=doc.beans.find(x=>x.id===s.beanId)||null;
+  const txt=buildAiBrewPrompt(b,s,doc.shots.filter(x=>x.beanId&&x.beanId===s.beanId));
+  try{await navigator.clipboard.writeText(txt);toast('AI 诊断提示词已复制');}
+  catch(_){$('aiOut').style.display='';$('aiOut').textContent=txt;toast('请长按下方提示词手动复制');}
+};
+$('btnRunAi').onclick=runAiDiagnosis;
+
+$('btnNewBean').onclick=e=>openBeanSheet('',e.currentTarget);
+$('beanFilterBar').querySelectorAll('button[data-blife]').forEach(btn=>{
+  btn.onclick=()=>{beanLifeFilter=btn.dataset.blife;renderBeans();};
+});
+
+$('setNav').querySelectorAll('.opt-row').forEach(r=>r.onclick=()=>switchSetPane(r.dataset.set));
+$('btnSaveConn').onclick=async()=>{
+  let h=$('cfgHost').value.trim();
+  if(h&&!/^https?:\/\//i.test(h))h='http://'+h;
+  cfg.host=h;await saveCfg();closeConnDialog();connectWS();toast('连接配置已保存');
+};
+$('btnSaveEquip').onclick=async()=>{
+  doc.machine.espresso=$('cfgEsp').value.trim()||'KD-360X · Oliware';
+  doc.machine.grinder=$('cfgGrind').value.trim();
+  await saveDoc();refreshBeanSelects();toast('设备型号已保存');
+};
+$('btnDiag').onclick=async()=>{
+  const b=apiBase();if(!b&&!isSameOrigin){toast('请先配置咖啡机地址');openConnDialog();return;}
+  try{
+    const r=await fetch(b+'/api/diag',{cache:'no-store'});
+    const j=await r.json();
+    $('diagOut').style.display='';$('diagOut').textContent=JSON.stringify(j,null,2);
+  }catch(e){toast('读取诊断失败：'+e.message);}
+};
+$('btnManageAliases').onclick=e=>openAliasSheet(e.currentTarget);
+$('btnDlProfiles').onclick=()=>{
+  const b=apiBase();if(!b&&!isSameOrigin){toast('请先配置咖啡机地址');openConnDialog();return;}
+  window.open(b+'/api/backup/profiles','_blank');
+};
+
+function updateSteamUI(st){
+  const btn=$('btnSteamToggle');
+  btn.textContent=wsConnected?(lastSteamEn?`蒸汽开${lastSteamLvl>0?'·'+lastSteamLvl+'档':''}`:'蒸汽关'):'蒸汽 --';
+  btn.classList.toggle('gold',wsConnected&&lastSteamEn);
+  btn.disabled=!(wsConnected&&st===0&&!steamBusy);
+  const wBtn=$('btnWkndSteam');
+  wBtn.textContent=lastSteamWknd?'已开启（点击关闭）':'已关闭（点击开启）';
+  wBtn.classList.toggle('gold',lastSteamWknd);
+  wBtn.disabled=steamBusy||(!apiBase()&&!isSameOrigin);
+}
+function renderMaintUI(){
+  if(!maintData){
+    $('maintTotal').textContent='';
+    $('mSinceBf').innerHTML='--<sub>杯</sub>';
+    $('mSinceDs').innerHTML='--<sub>杯</sub>';
+    $('mSinceFl').innerHTML='--<sub>杯</sub>';
+    return;
+  }
+  $('maintTotal').textContent=`· 原厂累计 ${maintData.total_shots|0} 杯`;
+  $('mSinceBf').innerHTML=`${maintData.since_backflush|0}<sub>杯</sub>`;
+  $('mSinceDs').innerHTML=`${maintData.since_descale|0}<sub>杯</sub>`;
+  $('mSinceFl').innerHTML=`${maintData.since_filter|0}<sub>杯</sub>`;
+}
+async function fetchMachineControlState(silent){
+  const b=apiBase();if(!b&&!isSameOrigin)return;
+  try{
+    const [rs,rm]=await Promise.all([
+      fetch(b+'/api/steam',{cache:'no-store'}),
+      fetch(b+'/api/maintenance',{cache:'no-store'})
+    ]);
+    if(rs.ok){
+      const js=await rs.json();
+      lastSteamEn=!!js.enabled;
+      if(typeof js.level==='number')lastSteamLvl=js.level|0;
+      const dl=(typeof js.default_level==='number'&&js.default_level>=1&&js.default_level<=7)?(js.default_level|0):3;
+      $('selSteamLvl').value=String(lastSteamLvl>=1?lastSteamLvl:dl);
+      lastSteamWknd=!!js.weekend_auto;
+      updateSteamUI(lastState);
+    }
+    if(rm.ok){
+      maintData=await rm.json();
+      renderMaintUI();
+    }
+  }catch(_){
+    if(!silent)toast('读取蒸汽/保养状态失败，请确认咖啡机在线');
+  }
+}
+async function postMachineSteam(qs,okMsg,optEn){
+  const b=apiBase();if(!b&&!isSameOrigin){toast('请先配置咖啡机地址');return false;}
+  if(steamBusy)return false;
+  steamBusy=true;updateSteamUI(lastState);
+  try{
+    const r=await fetch(b+'/api/steam?'+qs,{method:'POST',headers:{'X-Oliware-Client':'cuizhi-web'}});
+    const j=await r.json().catch(()=>null);
+    if((r.ok||r.status===202)&&j&&j.ok){
+      if(typeof optEn==='boolean'){pendingSteamTarget=optEn?1:0;pendingSteamUntil=Date.now()+1500;lastSteamEn=optEn;}
+      if(typeof j.level==='number')lastSteamLvl=j.level|0;
+      if(typeof j.weekend_auto==='boolean')lastSteamWknd=j.weekend_auto;
+      if(okMsg)toast(okMsg);
+      return true;
+    }
+    toast('操作失败：'+(j&&j.error?j.error:'HTTP '+r.status));
+    return false;
+  }catch(e){toast('请求失败：'+e.message);return false;}
+  finally{steamBusy=false;updateSteamUI(lastState);}
+}
+$('btnSteamToggle').onclick=()=>{
+  if(lastState!==0){toast('请等待咖啡机待机后再开关蒸汽');return;}
+  const next=!lastSteamEn;
+  postMachineSteam('enabled='+(next?1:0),next?'已开启蒸汽锅炉':'已关闭蒸汽锅炉',next);
+};
+$('selSteamLvl').onchange=e=>{
+  const lvl=parseInt(e.target.value,10);
+  if(!(lvl>=1&&lvl<=7))return;
+  if(lastState!==0){toast('请等待咖啡机待机后再调整蒸汽档位');return;}
+  postMachineSteam('level='+lvl,`已设置蒸汽档位为 ${lvl} 档`,true);
+};
+$('btnWkndSteam').onclick=()=>{
+  const next=!lastSteamWknd;
+  postMachineSteam('weekend_auto='+(next?1:0),next?'已开启周末自动启蒸汽':'已关闭周末自动启蒸汽');
+};
+$('btnRefreshMaint').onclick=()=>fetchMachineControlState(false);
+async function resetMaint(target,label){
+  const b=apiBase();if(!b&&!isSameOrigin){toast('请先配置咖啡机地址');return;}
+  try{
+    const r=await fetch(b+'/api/maintenance?reset='+encodeURIComponent(target),{method:'POST',headers:{'X-Oliware-Client':'cuizhi-web'}});
+    const j=await r.json();
+    if(r.ok&&j&&j.ok){maintData=j;renderMaintUI();toast(`已重置「${label}」保养计数`);}
+    else toast('重置失败：'+(j&&j.error?j.error:'HTTP '+r.status));
+  }catch(e){toast('重置失败：'+e.message);}
+}
+$('btnRstBf').onclick=()=>resetMaint('backflush','反冲洗');
+$('btnRstDs').onclick=()=>resetMaint('descale','除垢');
+$('btnRstFl').onclick=()=>resetMaint('filter','换滤芯');
+
+function openProfileEditSheet(sourceBtn){
+  const cur=getActiveMachineProfile();
+  if(!cur){toast('暂未获取到当前机内方案');return;}
+  if(lastState!==0){toast('请等待咖啡机待机后再在线调参');return;}
+  const stepsStr=Array.isArray(cur.c)&&cur.c.length
+    ?cur.c.map(s=>`${(s[0]/10).toFixed(1)},${s[1]},${s[2]||0}`).join('; ')
+    :'';
+  openSheet({
+    title:'在线调整机内方案',
+    sourceBtn,
+    submitText:'写入咖啡机',
+    hintText:`当前方案：${dispProfileName(cur.n)}（#${cur.i}），仅待机态生效；步骤格式为「目标值,时长s,缓升s」分号分隔，最多 5 段`,
+    bodyHtml:`
+      <div class="fg" style="margin-top:4px">
+        <div class="f"><label>目标水温 (50–98 °C)</label><input id="peTc" type="number" min="50" max="98" value="${cur.tc||92}"></div>
+        <div class="f"><label>目标液重 (0–250 g，0=关闭)</label><input id="peTw" type="number" min="0" max="250" value="${cur.tw||0}"></div>
+        <div class="f"><label>预浸时长 (0–30 s，0=关闭)</label><input id="pePre" type="number" min="0" max="30" value="${cur.pre||0}"></div>
+        <div class="f"><label>控制模式</label><select id="peMode"><option value="0"${cur.m?'':' selected'}>压力 (bar)</option><option value="1"${cur.m?' selected':''}>流速 (ml/s)</option></select></div>
+      </div>
+      <label class="sheet-field col" style="margin-top:10px">曲线步骤（选填，留空不改原曲线；例：3.0,5,1; 9.0,20,2; 6.0,10,2）
+        <input id="peSteps" class="mono" value="${esc(stepsStr)}" placeholder="目标值,时长s,缓升s; ...（最多 5 段）">
+      </label>`,
+    onSubmit:async form=>{
+      const tc=parseInt(form.querySelector('#peTc').value,10);
+      const tw=parseInt(form.querySelector('#peTw').value,10);
+      const pre=parseInt(form.querySelector('#pePre').value,10);
+      const m=parseInt(form.querySelector('#peMode').value,10)?1:0;
+      if(!(tc>=50&&tc<=98)){toast('水温需在 50–98 °C 之间');return false;}
+      if(!(tw>=0&&tw<=250)){toast('液重需在 0–250 g 之间');return false;}
+      if(!(pre>=0&&pre<=30)){toast('预浸需在 0–30 s 之间');return false;}
+      const qs=[`idx=${cur.i}`,`tc=${tc}`,`tw=${tw}`,`pre=${pre}`,`m=${m}`];
+      const rawSteps=form.querySelector('#peSteps').value.trim();
+      if(rawSteps){
+        const parts=rawSteps.split(';').map(x=>x.trim()).filter(Boolean);
+        if(parts.length>5){toast('曲线步骤最多支持 5 段');return false;}
+        const encoded=[];
+        for(const seg of parts){
+          const c=seg.split(',').map(x=>x.trim());
+          if(c.length<2){toast('步骤格式应为：目标值,时长s,缓升s');return false;}
+          const tgt10=Math.round(parseFloat(c[0])*10);
+          const dur=Math.round(parseFloat(c[1]));
+          const ramp=c.length>=3&&c[2]!==''?Math.round(parseFloat(c[2])):0;
+          if(!isFinite(tgt10)||tgt10<0||tgt10>150||!isFinite(dur)||dur<0||dur>255||!isFinite(ramp)||ramp<0||ramp>60){
+            toast('步骤数值超限（目标 0–15，时长 0–255s，缓升 0–60s）');return false;
+          }
+          encoded.push(`${tgt10},${dur},${ramp}`);
+        }
+        if(encoded.length)qs.push('steps='+encodeURIComponent(encoded.join(';')));
+      }
+      const b=apiBase();
+      try{
+        const r=await fetch(b+'/api/profile/edit?'+qs.join('&'),{method:'POST',headers:{'X-Oliware-Client':'cuizhi-web'}});
+        const j=await r.json().catch(()=>null);
+        if((r.ok||r.status===202)&&j&&j.ok){
+          toast(`已写入方案：${tc}°C · ${tw}g · 预浸 ${pre}s`);
+          setTimeout(()=>fetchMachineProfiles(false,true),450);
+          return true;
+        }
+        toast('写入失败：'+(j&&j.error?j.error:'HTTP '+r.status));
+        return false;
+      }catch(e){toast('写入失败：'+e.message);return false;}
+    }
+  });
+}
+$('btnEditProfile').onclick=e=>openProfileEditSheet(e.currentTarget);
+
+$('btnRestoreProfiles').onclick=()=>{
+  const b=apiBase();if(!b&&!isSameOrigin){toast('请先配置咖啡机地址');openConnDialog();return;}
+  if(lastState!==0){toast('请等待咖啡机待机后再恢复方案库');return;}
+  $('fileProfilesBin').click();
+};
+$('fileProfilesBin').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';
+  if(!f)return;
+  let binBytes=null;
+  try{
+    const raw=new Uint8Array(await f.arrayBuffer());
+    if(raw.length>=69&&raw.length<=1677&&raw[0]===1&&raw[1]>=1&&raw[1]<=25&&raw.length===2+raw[1]*67){
+      binBytes=raw;
+    }else{
+      const obj=JSON.parse(new TextDecoder().decode(raw));
+      if(obj&&typeof obj.profilesBinBase64==='string'){
+        const s=atob(obj.profilesBinBase64);
+        const u=new Uint8Array(s.length);
+        for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+        if(u.length>=69&&u.length<=1677&&u[0]===1&&u[1]>=1&&u[1]<=25&&u.length===2+u[1]*67)binBytes=u;
+      }
+    }
+  }catch(_){}
+  if(!binBytes){toast('无效的 profiles.bin 或整机备份 JSON');return;}
+  const cnt=binBytes[1];
+  if(!confirm(`确认用所选备份覆盖咖啡机全部方案库（共 ${cnt} 个方案）？`))return;
+  const b=apiBase();
+  try{
+    const r=await fetch(b+'/api/backup/profiles',{
+      method:'POST',
+      headers:{'Content-Type':'application/octet-stream','X-Oliware-Client':'cuizhi-web'},
+      body:binBytes
+    });
+    const j=await r.json().catch(()=>null);
+    if((r.ok||r.status===202)&&j&&j.ok){
+      toast(`已提交恢复方案库（共 ${cnt} 个方案），等待咖啡机确认…`);
+      setTimeout(async()=>{
+        try{
+          const dr=await fetch(b+'/api/diag',{cache:'no-store'});
+          const dj=dr.ok?await dr.json().catch(()=>null):null;
+          const rs=dj&&dj.restore_status;
+          if(rs==='ok'){
+            toast(`方案库恢复成功（共 ${cnt} 个方案），咖啡机已重载`);
+            fetchMachineProfiles(false,true);
+          }else if(rs==='busy'||rs==='open_err'||rs==='write_err'||rs==='rename_err'){
+            const msgMap={busy:'机器进入非待机状态，恢复已中止',open_err:'打开临时文件失败',write_err:'写入方案文件失败',rename_err:'覆盖原方案文件失败'};
+            toast('方案库恢复失败：'+(msgMap[rs]||rs));
+          }else{
+            fetchMachineProfiles(false,true);
+          }
+        }catch(_){
+          fetchMachineProfiles(false,true);
+        }
+      },650);
+    }else{
+      toast('恢复失败：'+(j&&j.error?j.error:'HTTP '+r.status));
+    }
+  }catch(err){toast('上传方案库失败：'+err.message);}
+};
+$('btnExportJson').onclick=()=>{
+  doc.exportedAt=new Date().toISOString();
+  const exp=Object.assign({},doc,{profileAliases:cfg.profileAliases||{}});
+  const blob=new Blob([JSON.stringify(exp,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  a.download=`cuizhi-backup-${todayIso()}.json`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('已导出萃志 JSON 备份');
+};
+let importMode='merge';
+$('btnImportMerge').onclick=()=>{importMode='merge';$('fileJson').click();};
+$('btnImportReplace').onclick=()=>{importMode='replace';$('fileJson').click();};
+$('fileJson').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const raw=JSON.parse(await f.text());
+    await importSharedJsonPayload(raw,importMode);
+    refreshProfileLabelsUI();renderBeans();
+    toast(importMode==='merge'?'合并导入成功':'覆盖导入成功');
+  }catch(err){toast('导入失败：'+err.message);}
+  e.target.value='';
+};
+$('btnSaveAi').onclick=async()=>{
+  cfg.aiUrl=$('aiUrl').value.trim();cfg.aiModel=$('aiModel').value.trim()||'deepseek-chat';cfg.aiKey=$('aiKey').value.trim();
+  await saveCfg();toast('AI 配置已保存到本机浏览器');
+};
+
+bindScrub($('cvShot'),()=>shotGeo,idx=>{shotCursor=idx;renderShotDetail();});
+bindScrub($('cvFs'),()=>fsGeo,idx=>{
+  if(fsMode==='shot'){
+    shotCursor=idx;renderShotDetail();
+    const s=doc.shots.find(x=>x.id===selShotId);
+    if(s&&s.screenProfile)updateScrubText('fsScrub',s.screenProfile,analyzeProfile(s.screenProfile),idx);
+  }
+});
+window.addEventListener('resize',()=>{renderLiveChart();if($('pane-shots').classList.contains('on'))renderShotDetail();});
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(activeSheet)closeSheet(0);
+    else if($('connMask').classList.contains('on'))closeConnDialog();
+    else if($('fsModal').classList.contains('on')){$('btnCloseFs').click();}
+  }
+});
+
+// ---------- Boot ----------
+(async()=>{
+  hydrateIcons();
+  initDial();
+  await openDB();
+  const savedDoc=await dbGet('doc');if(savedDoc)doc=normalizeDoc(savedDoc);
+  const savedCfg=await dbGet('cfg');if(savedCfg)cfg=Object.assign(cfg,savedCfg);
+  cfg.profileAliases=sanitizeAliases(cfg.profileAliases);
+  $('cfgHost').value=cfg.host||'';$('cfgEsp').value=doc.machine.espresso||'';$('cfgGrind').value=doc.machine.grinder||'';
+  $('aiUrl').value=cfg.aiUrl||'';$('aiModel').value=cfg.aiModel||'deepseek-chat';$('aiKey').value=cfg.aiKey||'';
+  renderLegend('lgLive',visLive,renderLiveChart);
+  renderLegend('lgShot',visShot,renderShotDetail);
+  renderBeans();renderShots();updateStorageStat();updateAliasStat();
+  startWsWatchdog();
+  connectWS();
+})();
+})();
+</script>
+</body>
+</html>
