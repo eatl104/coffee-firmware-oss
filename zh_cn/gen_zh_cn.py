@@ -377,10 +377,13 @@ extern const oli_lv_font_t _k7f7;
 extern const oli_lv_font_t _k7fb;
 extern void OLI_SYM_LV_OBJ_SET_STYLE_TEXT_FONT(void *obj, const oli_lv_font_t *font, uint32_t selector);
 extern const void *OLI_SYM_LV_OBJ_GET_STYLE_PROP(void *obj, uint32_t part, uint32_t prop);
+extern int32_t OLI_SYM_MACHINE_STATE(void);
+extern const volatile uint8_t *OLI_SYM_BLE_SCALE_STATE(void);
+extern bool OLI_SYM_UI_SET_VISIBLE(void *obj, bool visible);
 
-// Optional weak hook implemented by zh_cn_ws.cpp to append live STA LAN IP onto the "About this firmware" subtitle
+// Optional weak hooks implemented by zh_cn_ws.cpp to show live STA LAN IP in Settings / About page
 extern bool zh_format_about_ip(char *buf, size_t cap) __attribute__((weak));
-static void *s_about_sub_label = NULL;
+extern bool zh_format_version_ip(char *buf, size_t cap) __attribute__((weak));
 
 static bool is_scale_weight_text(const char *s) {
     if (!s) return false;
@@ -404,17 +407,6 @@ static struct { void *obj; const oli_lv_font_t *orig_font; } s_scale_font_slot =
 extern void OLI_REAL(OLI_SYM_LV_LABEL_SET_TEXT)(void *obj, const char *text);
 extern int __real_snprintf(char *buf, size_t size, const char *fmt, ...);
 
-// Called from zh_ws_tick() on main loopTask when STA IP becomes available or changes
-void zh_refresh_about_ip_label(void) {
-    if (!s_about_sub_label) return;
-    char about_buf[64];
-    if (zh_format_about_ip && zh_format_about_ip(about_buf, sizeof(about_buf))) {
-        OLI_REAL(OLI_SYM_LV_LABEL_SET_TEXT)(s_about_sub_label, about_buf);
-    } else {
-        OLI_REAL(OLI_SYM_LV_LABEL_SET_TEXT)(s_about_sub_label, tr_static("About this firmware"));
-    }
-}
-
 void OLI_WRAP(OLI_SYM_LV_LABEL_SET_TEXT)(void *obj, const char *text) {
     if (obj) {
         if (is_scale_weight_text(text)) {
@@ -423,6 +415,14 @@ void OLI_WRAP(OLI_SYM_LV_LABEL_SET_TEXT)(void *obj, const char *text) {
                 s_scale_font_slot.obj = obj;
                 s_scale_font_slot.orig_font = cur;
                 OLI_SYM_LV_OBJ_SET_STYLE_TEXT_FONT(obj, &_k7fb, 0);
+            }
+            if (cur == &_k7f1 || cur == &_k7f3 || cur == &_k7f5 || cur == &_k7f7 || cur == &_k7fb) {
+                if (OLI_SYM_MACHINE_STATE() == 0) {
+                    const volatile uint8_t *sc = OLI_SYM_BLE_SCALE_STATE();
+                    if (sc && sc[0] == 3) {
+                        OLI_SYM_UI_SET_VISIBLE(obj, true);
+                    }
+                }
             }
         } else if (obj == s_scale_font_slot.obj && s_scale_font_slot.orig_font != NULL) {
             const oli_lv_font_t *cur = (const oli_lv_font_t *)OLI_SYM_LV_OBJ_GET_STYLE_PROP(obj, 0, 77);
@@ -433,9 +433,14 @@ void OLI_WRAP(OLI_SYM_LV_LABEL_SET_TEXT)(void *obj, const char *text) {
             s_scale_font_slot.orig_font = NULL;
         }
     }
-    if (obj && text && strcmp(text, "About this firmware") == 0) {
-        s_about_sub_label = obj;
-        if (zh_format_about_ip) {
+    if (obj && text) {
+        if (strcmp(text, "v0.23.0") == 0 && zh_format_version_ip) {
+            char ver_buf[64];
+            if (zh_format_version_ip(ver_buf, sizeof(ver_buf))) {
+                OLI_REAL(OLI_SYM_LV_LABEL_SET_TEXT)(obj, ver_buf);
+                return;
+            }
+        } else if (strcmp(text, "About this firmware") == 0 && zh_format_about_ip) {
             char about_buf[64];
             if (zh_format_about_ip(about_buf, sizeof(about_buf))) {
                 OLI_REAL(OLI_SYM_LV_LABEL_SET_TEXT)(obj, about_buf);
@@ -463,9 +468,14 @@ void OLI_WRAP(OLI_SYM_LV_LABEL_SET_TEXT)(void *obj, const char *text) {
 // 2. Wrap lv_label_set_text_static
 extern void OLI_REAL(OLI_SYM_LV_LABEL_SET_TEXT_STATIC)(void *obj, const char *text);
 void OLI_WRAP(OLI_SYM_LV_LABEL_SET_TEXT_STATIC)(void *obj, const char *text) {
-    if (obj && text && strcmp(text, "About this firmware") == 0) {
-        s_about_sub_label = obj;
-        if (zh_format_about_ip) {
+    if (obj && text) {
+        if (strcmp(text, "v0.23.0") == 0 && zh_format_version_ip) {
+            char ver_buf[64];
+            if (zh_format_version_ip(ver_buf, sizeof(ver_buf))) {
+                OLI_REAL(OLI_SYM_LV_LABEL_SET_TEXT)(obj, ver_buf);
+                return;
+            }
+        } else if (strcmp(text, "About this firmware") == 0 && zh_format_about_ip) {
             char about_buf[64];
             if (zh_format_about_ip(about_buf, sizeof(about_buf))) {
                 OLI_REAL(OLI_SYM_LV_LABEL_SET_TEXT)(obj, about_buf);

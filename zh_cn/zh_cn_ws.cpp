@@ -138,7 +138,6 @@ static uint8_t s_steam_default_lvl = 3;
 static bool s_weekend_policy_applied = false;
 static bool s_steam_manual_override = false;
 static bool s_wifi_ps_modem = false;
-static uint32_t s_wifi_ps_idle_since_ms = 0;
 static bool s_ota_verified = false;
 #if ENABLE_MDNS
 static bool s_mdns_active = false;
@@ -474,6 +473,19 @@ extern "C" bool zh_format_about_ip(char *buf, size_t cap) {
     return false;
 }
 
+extern "C" bool zh_format_version_ip(char *buf, size_t cap) {
+    if (!buf || cap < 48) return false;
+    if ((WiFi.getMode() & WIFI_STA) != 0 && WiFi.status() == WL_CONNECTED) {
+        IPAddress ip = WiFi.localIP();
+        if (ip[0] != 0) {
+            int n = __real_snprintf(buf, cap, "v0.23.0 \xe4\xb8\xad\xe6\x96\x87\xe5\xa4\xa7\xe5\xad\x97\xe7\x89\x88\n%u.%u.%u.%u",
+                (unsigned)ip[0], (unsigned)ip[1], (unsigned)ip[2], (unsigned)ip[3]);
+            return (n > 0 && (size_t)n < cap);
+        }
+    }
+    return false;
+}
+
 // Keep LAN STA alive: ignore stock firmware's idle-timeout WiFi.disconnect(true, false) / WiFi.mode(WIFI_OFF)
 // while STA is connected and NOT in AP update mode. Allow disconnect(false, false) (network switch) and eraseap==true (Forget Network).
 extern "C" bool __wrap__ZN12WiFiSTAClass10disconnectEbb(void *self, bool wifioff, bool eraseap) {
@@ -488,10 +500,18 @@ extern "C" bool __wrap__ZN12WiFiSTAClass10disconnectEbb(void *self, bool wifioff
     return __real__ZN12WiFiSTAClass10disconnectEbb(self, wifioff, eraseap);
 }
 
-static void set_wifi_ps_modem(bool enable) {
-    if (s_wifi_ps_modem == enable) return;
-    if (esp_wifi_set_ps(enable ? WIFI_PS_MIN_MODEM : WIFI_PS_NONE) == ESP_OK) {
-        s_wifi_ps_modem = enable;
+static void ensure_wifi_coex_ps(uint32_t now) {
+    static uint32_t s_last_ps_check_ms = 0;
+    if (s_wifi_ps_modem && (now - s_last_ps_check_ms) < 30000u) return;
+    s_last_ps_check_ms = now;
+    // ESP32-S3 Wi-Fi + NimBLE coexistence requires WIFI_PS_MIN_MODEM; never switch to WIFI_PS_NONE
+    wifi_ps_type_t cur_ps = WIFI_PS_NONE;
+    if (esp_wifi_get_ps(&cur_ps) == ESP_OK && cur_ps == WIFI_PS_MIN_MODEM) {
+        s_wifi_ps_modem = true;
+        return;
+    }
+    if (esp_wifi_set_ps(WIFI_PS_MIN_MODEM) == ESP_OK) {
+        s_wifi_ps_modem = true;
     }
 }
 
@@ -666,13 +686,8 @@ extern "C" bool __wrap__ZN16WiFiGenericClass4modeE11wifi_mode_t(wifi_mode_t m) {
     if (m == WIFI_MODE_NULL && WiFi.getMode() == WIFI_STA && WiFi.status() == WL_CONNECTED) {
         return true;
     }
-    // Yield STA cleanly when stock firmware enters SoftAP update mode to avoid AP+STA radio contention
-    if (m == WIFI_MODE_AP || m == WIFI_MODE_APSTA) {
-        set_wifi_ps_modem(false);
-        if ((WiFi.getMode() & WIFI_STA) != 0) {
-            __real__ZN12WiFiSTAClass10disconnectEbb(&WiFi, false, false);
-        }
-        return __real__ZN16WiFiGenericClass4modeE11wifi_mode_t(WIFI_MODE_AP);
+    if ((m & WIFI_AP) != 0) {
+        s_wifi_ps_modem = false;
     }
     return __real__ZN16WiFiGenericClass4modeE11wifi_mode_t(m);
 }
@@ -884,8 +899,6 @@ static void on_ws_event(AsyncWebSocket *server, AsyncWebSocketClient *client,
                         AwsEventType type, void *arg, uint8_t *data, size_t len) {
     (void)arg; (void)data; (void)len;
     if (type == WS_EVT_CONNECT) {
-        set_wifi_ps_modem(false);
-        s_wifi_ps_idle_since_ms = 0;
         server->cleanupClients(4);
         char buf[384];
         size_t n = copy_cached_json(buf, sizeof(buf));
@@ -1109,14 +1122,15 @@ static __attribute__((noinline)) void start_telemetry_server() {
             ? (unsigned)(((uint64_t)(int_free - int_largest) * 100u) / int_free)
             : 0u;
         const volatile uint8_t *sc = OLI_SYM_BLE_SCALE_STATE();
-        bool ble_ok = (sc && sc[0] == 3);
+        unsigned ble_st = sc ? (unsigned)sc[0] : 255u;
+        bool ble_ok = (ble_st == 3u);
         char buf[576];
         __real_snprintf(buf, sizeof(buf),
             "{\"reset_reason\":\"%s\",\"uptime_s\":%lu,\"ts\":%lu,"
             "\"running_slot\":\"%s\",\"running_state\":\"%s\","
             "\"other_slot\":\"%s\",\"other_state\":\"%s\","
             "\"wifi_drops\":%lu,\"wifi_reconnects\":%lu,\"rssi\":%d,\"wifi_ps\":\"%s\","
-            "\"ble_connected\":%s,\"ble_drops\":%lu,\"ble_reconnects\":%lu,"
+            "\"ble_connected\":%s,\"ble_state\":%u,\"ble_drops\":%lu,\"ble_reconnects\":%lu,"
             "\"free_heap\":%lu,\"min_free_heap\":%lu,"
             "\"int_free\":%lu,\"int_largest\":%lu,\"frag_pct\":%u,"
             "\"loop_stack_hwm\":%lu,\"fs_total\":%ld,\"fs_free\":%ld,\"restore_status\":\"%s\"}",
@@ -1126,8 +1140,8 @@ static __attribute__((noinline)) void start_telemetry_server() {
             run_p ? run_p->label : "", ota_state_str(run_p),
             next_p ? next_p->label : "", ota_state_str(next_p),
             (unsigned long)s_wifi_drops, (unsigned long)s_wifi_reconnects, (int)WiFi.RSSI(),
-            s_wifi_ps_modem ? "min_modem" : "none",
-            ble_ok ? "true" : "false", (unsigned long)s_ble_drops, (unsigned long)s_ble_reconnects,
+            s_wifi_ps_modem ? "min_modem" : "default",
+            ble_ok ? "true" : "false", ble_st, (unsigned long)s_ble_drops, (unsigned long)s_ble_reconnects,
             (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap(),
             (unsigned long)int_free, (unsigned long)int_largest, frag_pct,
             (unsigned long)s_loop_stack_hwm,
@@ -2175,29 +2189,17 @@ static void zh_ws_tick() {
     }
     s_prev_state = cur_state;
 
-    // Never interfere if machine is in SoftAP firmware-update mode; yield STA to prevent AP+STA radio stalls
+    // Never interfere if machine is in SoftAP firmware-update mode (do NOT tear down STA netif or call mdns_free mid-transition)
     wifi_mode_t mode = WiFi.getMode();
     if ((mode & WIFI_AP) != 0) {
-        set_wifi_ps_modem(false);
-        s_wifi_ps_idle_since_ms = 0;
-        if (mode == WIFI_AP_STA) {
-            __real__ZN12WiFiSTAClass10disconnectEbb(&WiFi, false, false);
-            __real__ZN16WiFiGenericClass4modeE11wifi_mode_t(WIFI_MODE_AP);
-        }
-#if ENABLE_MDNS
-        if (s_mdns_active) {
-            mdns_free();
-            s_mdns_active = false;
-        }
-#endif
+        s_wifi_ps_modem = false;
         return;
     }
 
     // Background STA Wi-Fi keep-alive: re-read NVS o1y.WifiCfg on each 30s retry so Wi-Fi/password changes take effect
     bool wifi_ok = (WiFi.status() == WL_CONNECTED);
     if (!wifi_ok) {
-        set_wifi_ps_modem(false);
-        s_wifi_ps_idle_since_ms = 0;
+        s_wifi_ps_modem = false;
         if (s_was_wifi_connected) {
             s_was_wifi_connected = false;
             s_wifi_drops++;
@@ -2280,23 +2282,8 @@ static void zh_ws_tick() {
     }
 #endif
 
-    // Idle Wi-Fi power save: enable WIFI_PS_MIN_MODEM when idle with no WS clients/dump/OTA for 5s
-    {
-        bool busy_net = (cur_state != 0) || !s_ws || (s_ws->count() > 0) || s_dump_active;
-#if defined(ENABLE_LAN_OTA) && ENABLE_LAN_OTA
-        if (s_ota_owner != nullptr || s_ota_handle != 0 || s_ota_committed) busy_net = true;
-#endif
-        if (busy_net) {
-            s_wifi_ps_idle_since_ms = 0;
-            set_wifi_ps_modem(false);
-        } else {
-            if (s_wifi_ps_idle_since_ms == 0) {
-                s_wifi_ps_idle_since_ms = now;
-            } else if (!s_wifi_ps_modem && (now - s_wifi_ps_idle_since_ms) >= 5000) {
-                set_wifi_ps_modem(true);
-            }
-        }
-    }
+    // Keep WIFI_PS_MIN_MODEM active while STA is connected so ESP32-S3 Wi-Fi + NimBLE BLE coexistence never starves BLE
+    ensure_wifi_coex_ps(now);
 
     // Refresh cached LittleFS shot/backup index on loopTask ONLY when idle & dirty (boot / post-brew / ?refresh=1)
     if (cur_state == 0 && s_shots_cache_dirty) {

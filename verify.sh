@@ -28,7 +28,23 @@ VERIFY_OTA_TOKEN="verify-ephemeral-ota-$(date +%s)"
 VERIFY_DUMP_TOKEN="verify-ephemeral-dump-$(date +%s)"
 TOOLCHAIN_NM="$(ls -d "$PKG/toolchain-xtensa-esp32s3"*/bin/xtensa-esp32s3-elf-nm 2>/dev/null | head -n 1)"
 
-# 1a. Verify OTA + Full-Flash-Dump combined build
+# 1a. Verify OTA + Full-Flash-Dump combined build (preserve any pre-existing release OTA bin)
+BIN_OTA="$KIT/out-zhCN-ws/Oliware-v0.23.0-zhCN-large-ws-ota-${TAG}.bin"
+OTA_BACKUP=""
+if [ -f "$BIN_OTA" ]; then
+    OTA_BACKUP="$(mktemp "${TMPDIR:-/tmp}/oliware-ota-backup.XXXXXX")"
+    cp -p "$BIN_OTA" "$OTA_BACKUP"
+    echo "  [preserve] Backed up existing $(basename "$BIN_OTA") before ephemeral OTA test"
+fi
+restore_release_ota() {
+    if [ -n "$OTA_BACKUP" ] && [ -f "$OTA_BACKUP" ]; then
+        mv -f "$OTA_BACKUP" "$BIN_OTA"
+        echo "  [preserve] Restored pre-existing $(basename "$BIN_OTA")"
+        OTA_BACKUP=""
+    fi
+}
+trap restore_release_ota EXIT
+
 ENABLE_LAN_OTA=1 LAN_OTA_TOKEN="$VERIFY_OTA_TOKEN" \
 ENABLE_FULL_FLASH_DUMP=1 FLASH_DUMP_TOKEN="$VERIFY_DUMP_TOKEN" \
     ./build_zh_cn_ws.sh "$SIZES" "$BPP"
@@ -37,7 +53,6 @@ if [ -n "$TOOLCHAIN_NM" ]; then
         echo "FAIL: zh_cn_ws.o does not directly reference esp_ota_end!" >&2; exit 1;
     }
 fi
-BIN_OTA="$KIT/out-zhCN-ws/Oliware-v0.23.0-zhCN-large-ws-ota-${TAG}.bin"
 if ! LC_ALL=C grep -q "/api/ota" "$BIN_OTA" || ! LC_ALL=C grep -q "X-Dump-Token" "$BIN_OTA"; then
     echo "FAIL: OTA/Full-Dump markers missing from combined test image!" >&2
     exit 1
@@ -46,6 +61,7 @@ INFO_OTA=$("$PENV_PYTHON" "$ESPTOOL" --chip esp32s3 image_info "$BIN_OTA")
 echo "$INFO_OTA" | grep -q "Checksum: .* (valid)" || { echo "FAIL: Invalid checksum in OTA image"; exit 1; }
 echo "$INFO_OTA" | grep -q "Validation Hash: .* (valid)" || { echo "FAIL: Invalid SHA256 hash in OTA image"; exit 1; }
 rm -f "$BIN_OTA"
+restore_release_ota
 
 # 1b. Build standard WS variant last so out-zhCN-ws/firmware.elf/map/zh_cn_ws.o match the clean standard bin
 ./build_zh_cn_ws.sh "$SIZES" "$BPP"
@@ -187,21 +203,39 @@ print(f"  [dram]  data+bss             : {dram_total:5d} B (data={dram_data}, bs
 if dram_total > 96000:
     errors.append(f"Static DRAM {dram_total} B exceeds 96000 B budget!")
 
-# 4. Verify every -Wl,--wrap=<sym> in build_zh_cn_ws.sh is actually linked (non-GC'd)
-build_sh = open(os.path.join(kit, "build_zh_cn_ws.sh"), encoding="utf-8").read()
-elf_nm = subprocess.check_output([nm, elf], text=True)
-linked_text = set()
-for line in elf_nm.splitlines():
-    parts = line.split()
-    if len(parts) >= 3 and parts[1] in ("T", "t") and int(parts[0], 16) != 0:
-        linked_text.add(parts[2])
+# 4. Verify every -Wl,--wrap=<sym> in build_zh_cn_ws.sh AND build_zh_cn.sh is actually linked (non-GC'd)
+for label, sh_name, elf_rel in (
+    ("ws", "build_zh_cn_ws.sh", os.path.join("out-zhCN-ws", "firmware.elf")),
+    ("pure", "build_zh_cn.sh", os.path.join("out-zhCN-large", "firmware.elf")),
+):
+    sh_txt = open(os.path.join(kit, sh_name), encoding="utf-8").read()
+    cur_elf = os.path.join(kit, elf_rel)
+    elf_nm = subprocess.check_output([nm, cur_elf], text=True)
+    linked_text = set()
+    for line in elf_nm.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[1] in ("T", "t") and int(parts[0], 16) != 0:
+            linked_text.add(parts[2])
+    wraps = sorted(set(re.findall(r"-Wl,--wrap=([A-Za-z0-9_]+)", sh_txt)))
+    for sym in wraps:
+        wname = "__wrap_" + sym
+        if wname not in linked_text:
+            errors.append(f"Dead/GC'd wrapper in {sh_name}: {wname} is NOT linked in {elf_rel}!")
+    print(f"  [wrap]  {label:4s} active wrappers : {len(wraps)}/{len(wraps)} linked ({', '.join(wraps)})")
 
-wraps = sorted(set(re.findall(r"-Wl,--wrap=([A-Za-z0-9_]+)", build_sh)))
-for sym in wraps:
-    wname = "__wrap_" + sym
-    if wname not in linked_text:
-        errors.append(f"Dead/GC'd wrapper in build_zh_cn_ws.sh: {wname} is NOT linked in firmware.elf!")
-print(f"  [wrap]  active wrappers      : {len(wraps)}/{len(wraps)} linked ({', '.join(wraps)})")
+# 4b. Pure-zhCN static DRAM budget
+pure_sz_out = subprocess.check_output([size_bin, "-A", os.path.join(kit, "out-zhCN-large", "firmware.elf")], text=True)
+p_data = p_bss = 0
+for line in pure_sz_out.splitlines():
+    parts = line.split()
+    if len(parts) >= 2:
+        if parts[0] == ".dram0.data":
+            p_data = int(parts[1])
+        elif parts[0] == ".dram0.bss":
+            p_bss = int(parts[1])
+print(f"  [dram]  pure data+bss        : {p_data + p_bss:5d} B (data={p_data}, bss={p_bss}, limit 96000 B)")
+if (p_data + p_bss) > 96000:
+    errors.append(f"Pure static DRAM {p_data + p_bss} B exceeds 96000 B budget!")
 
 if errors:
     for e in errors:
