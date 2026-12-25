@@ -111,7 +111,6 @@ WRAPFLAGS=(
     -Wl,--wrap=_k163b
     -Wl,--wrap=_k163e
     -Wl,--wrap=_k163d
-    -Wl,--wrap=_k6c5
     -Wl,--wrap=snprintf
     -Wl,--wrap=vsnprintf
     -Wl,-u,zh_font_sm

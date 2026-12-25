@@ -815,7 +815,7 @@ static int format_ha_json(char *buf, size_t cap, int32_t st, uint8_t boiler, uin
     __real_snprintf(ip_str, sizeof(ip_str), "%u.%u.%u.%u",
         (unsigned)ip[0], (unsigned)ip[1], (unsigned)ip[2], (unsigned)ip[3]);
 
-    char shot_buf[168];
+    static char shot_buf[168];
     if (s_last_shot.seq > 0) {
         __real_snprintf(shot_buf, sizeof(shot_buf),
             "{\"seq\":%lu,\"dur_s\":%.1f,\"preinf_s\":%.1f,\"peak_p\":%.2f,\"peak_f\":%.2f,\"weight_g\":%.1f,\"group_c\":%u,\"stop_reason\":\"%s\"}",
@@ -953,7 +953,7 @@ static bool reject_if_ap_mode(AsyncWebServerRequest *req) {
 }
 
 // Zero-String fixed-buffer LittleFS scan, called only on loopTask when s_shots_cache_dirty is set
-static void refresh_shots_cache() {
+static __attribute__((noinline)) void refresh_shots_cache() {
     if (!s_cache_mtx || xSemaphoreTake(s_cache_mtx, pdMS_TO_TICKS(500)) != pdTRUE) return;
     s_stock_total_shots = read_stock_shot_counter();
     unsigned prof_sz = 0;
@@ -1041,7 +1041,7 @@ static void ensure_mdns_started() {
 }
 #endif
 
-static void start_telemetry_server() {
+static __attribute__((noinline)) void start_telemetry_server() {
     if (s_srv_started) return;
 
     if (!s_cache_mtx) s_cache_mtx = xSemaphoreCreateMutex();
@@ -2204,7 +2204,6 @@ static void zh_ws_tick() {
         }
         if (s_last_about_ip != 0) {
             s_last_about_ip = 0;
-            if (zh_refresh_about_ip_label) zh_refresh_about_ip_label();
         }
         if (now > 6000 && (s_last_wifi_try_ms == 0 || (now - s_last_wifi_try_ms) >= 30000)) {
             s_last_wifi_try_ms = now;
@@ -2234,7 +2233,6 @@ static void zh_ws_tick() {
         uint32_t cur_ip = (uint32_t)WiFi.localIP();
         if (cur_ip != 0 && cur_ip != s_last_about_ip) {
             s_last_about_ip = cur_ip;
-            if (zh_refresh_about_ip_label) zh_refresh_about_ip_label();
         }
     }
 
@@ -2393,7 +2391,7 @@ static void zh_ws_tick() {
         uint8_t steam_en = OLI_SYM_STEAM_ENABLED() ? 1u : 0u;
         uint8_t steam_lvl = cfg ? cfg[2] : 0u;
 
-        char buf[384];
+        static char buf[384];
         int n = __real_snprintf(buf, sizeof(buf),
             "{\"s\":%ld,\"b\":%u,\"g\":%u,\"st\":%u,\"bt\":%u,\"p\":%.2f,\"f\":%.2f,\"sc\":%u,\"w\":%.1f,\"t\":%lu,\"pi\":%ld,\"pf\":\"%s\",\"tm\":%u,\"tp\":%.2f,\"fl\":%u,\"rf\":%u,\"pad\":%u,\"cs\":%u,\"ts\":%u,\"se\":%u,\"sl\":%u,\"sw\":%u}",
             (long)st, (unsigned)boiler, (unsigned)group, (unsigned)steam, (unsigned)brew_target,
@@ -2403,7 +2401,7 @@ static void zh_ws_tick() {
             (unsigned)steam_en, (unsigned)steam_lvl, wknd_auto_tick ? 1u : 0u);
 
         // Refresh /api/ha snapshot at most 1Hz (keep RSSI/localIP/stack HWM out of 5Hz brew hot path)
-        char ha_buf[1280];
+        static char ha_buf[1280];
         int hn = 0;
         if (now - s_last_ha_ms >= 1000 || s_last_ha_len == 0) {
             s_last_ha_ms = now;

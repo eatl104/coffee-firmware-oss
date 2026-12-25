@@ -499,30 +499,6 @@ int __wrap_snprintf(char *buf, size_t size, const char *fmt, ...) {
     va_end(ap);
     return r;
 }
-
-// 5. Wrap stock ui_set_label_text (_k6c5):
-// Stock _k58f only toggles HIDDEN on 0->1 BLE scale connect edge; if that edge fires
-// during a quick-adjust overlay or page switch, s_weight_lbl stays HIDDEN until a profile switch.
-// _k58f already gates on vis[7]==1 (idle + non-review) and s_flag_ef0==0 (non-overlay) before
-// calling _k6c5(s_weight_lbl, "xx.x g"), so calling ui_set_visible(obj, true) here is a safe
-// zero-cost no-op when already visible and immediately recovers stuck HIDDEN labels within 250ms.
-extern bool OLI_REAL(OLI_SYM_UI_SET_LABEL_TEXT)(void *obj, const char *text);
-extern bool OLI_SYM_UI_SET_VISIBLE(void *obj, bool visible);
-extern int32_t OLI_SYM_MACHINE_STATE(void);
-extern volatile uint8_t *OLI_SYM_BLE_SCALE_STATE(void);
-bool OLI_WRAP(OLI_SYM_UI_SET_LABEL_TEXT)(void *obj, const char *text) {
-    bool changed = OLI_REAL(OLI_SYM_UI_SET_LABEL_TEXT)(obj, text);
-    if (obj && is_scale_weight_text(text) && OLI_SYM_MACHINE_STATE() == 0) {
-        const volatile uint8_t *sc = OLI_SYM_BLE_SCALE_STATE();
-        if (sc && sc[0] == 3) {
-            const oli_lv_font_t *cur = (const oli_lv_font_t *)OLI_SYM_LV_OBJ_GET_STYLE_PROP(obj, 0, 77);
-            if (cur == &_k7f1 || cur == &_k7f3 || cur == &_k7f5 || cur == &_k7f7 || cur == &_k7fb) {
-                OLI_SYM_UI_SET_VISIBLE(obj, true);
-            }
-        }
-    }
-    return changed;
-}
 """)
     with open(os.path.join(args.outdir, "zh_cn_patch.c"), "w", encoding="utf-8") as f:
         f.write("\n".join(patch_lines))
