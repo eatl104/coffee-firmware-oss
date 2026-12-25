@@ -20,7 +20,7 @@ fi
 cd "$KIT"
 
 echo "============================================================"
-echo "[1/5] Building 3 firmware variants (sizes=$SIZES, bpp=$BPP)"
+echo "[1/6] Building 3 firmware variants (sizes=$SIZES, bpp=$BPP)"
 echo "============================================================"
 ./build_zh_cn.sh "$SIZES" "$BPP"
 
@@ -54,7 +54,7 @@ BIN_PURE="$KIT/out-zhCN-large/Oliware-v0.23.0-zhCN-large-${TAG}.bin"
 BIN_WS="$KIT/out-zhCN-ws/Oliware-v0.23.0-zhCN-large-ws-${TAG}.bin"
 
 echo "============================================================"
-echo "[2/5] Validating ESP32-S3 image checksums & SHA256 headers"
+echo "[2/6] Validating ESP32-S3 image checksums & SHA256 headers"
 echo "============================================================"
 for f in "$BIN_PURE" "$BIN_WS"; do
     echo "  Checking $(basename "$f")..."
@@ -66,7 +66,7 @@ done
 echo "  ALL images valid!"
 
 echo "============================================================"
-echo "[3/5] Security assertions (no OTA/token/full-dump leakage in standard builds)"
+echo "[3/6] Security assertions (no OTA/token/full-dump leakage in standard builds)"
 echo "============================================================"
 for f in "$BIN_PURE" "$BIN_WS" "$KIT/out-zhCN-ws/firmware.elf"; do
     if LC_ALL=C grep -q "/api/ota" "$f"; then
@@ -85,7 +85,7 @@ done
 echo "  Security assertions PASS!"
 
 echo "============================================================"
-echo "[4/5] Running cross-version symbol fingerprint verification"
+echo "[4/6] Running cross-version symbol fingerprint verification"
 echo "============================================================"
 python3 "$KIT/zh_cn/discover_symbols.py" \
     "$KIT/out-zhCN-ws/firmware.elf" \
@@ -94,7 +94,124 @@ python3 "$KIT/zh_cn/discover_symbols.py" \
     --verify-v0230
 
 echo "============================================================"
-echo "[5/5] Final Release Manifest (Sizes & SHA-256)"
+echo "[5/6] ELF stack-frame, DRAM budget & active --wrap= gates"
+echo "============================================================"
+TOOLCHAIN_BIN="$(dirname "$TOOLCHAIN_NM")"
+python3 - "$KIT" "$TOOLCHAIN_BIN" <<'PYEOF'
+import os, re, subprocess, sys
+
+kit, tbin = sys.argv[1], sys.argv[2]
+elf = os.path.join(kit, "out-zhCN-ws", "firmware.elf")
+objdump = os.path.join(tbin, "xtensa-esp32s3-elf-objdump")
+nm = os.path.join(tbin, "xtensa-esp32s3-elf-nm")
+size_bin = os.path.join(tbin, "xtensa-esp32s3-elf-size")
+
+errors = []
+
+# 1. Collect all custom function symbols defined in zh_cn_ws.o and zh_cn_patch.o
+custom_syms = set()
+for obj_name in ("zh_cn_ws.o", "zh_cn_patch.o"):
+    obj_path = os.path.join(kit, "out-zhCN-ws", obj_name)
+    out = subprocess.check_output([nm, "--defined-only", obj_path], text=True)
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[1] in ("T", "t", "W", "w"):
+            custom_syms.add(parts[2])
+
+# 2. Parse stack frame sizes (entry a1, <size>) in final linked firmware.elf
+dis = subprocess.check_output([objdump, "-d", elf], text=True)
+frames = {}
+cur_fn = None
+scan_left = 0
+for line in dis.splitlines():
+    if line.endswith(">:"):
+        m = re.match(r"^[0-9a-f]+\s+<([^>]+)>:$", line)
+        if m:
+            cur_fn = m.group(1)
+            scan_left = 4
+        continue
+    if scan_left > 0:
+        m = re.search(r"\bentry\s+a1,\s*(0x[0-9a-fA-F]+|\d+)", line)
+        if m:
+            frames[cur_fn] = int(m.group(1), 0)
+            scan_left = 0
+        else:
+            scan_left -= 1
+
+# 2a. Strict stack-frame limits for loopTask & UI hot paths
+tick_sz = frames.get("_ZL10zh_ws_tickv")
+loop_sz = frames.get("__wrap__Z4loopv")
+if tick_sz is None:
+    errors.append("Missing _ZL10zh_ws_tickv in firmware.elf")
+else:
+    print(f"  [stack] _ZL10zh_ws_tickv     : {tick_sz:4d} B (limit 640 B)")
+    if tick_sz > 640:
+        errors.append(f"_ZL10zh_ws_tickv stack frame {tick_sz} B exceeds 640 B limit!")
+
+if loop_sz is None:
+    errors.append("Missing __wrap__Z4loopv in firmware.elf")
+else:
+    print(f"  [stack] __wrap__Z4loopv      : {loop_sz:4d} B (limit  64 B)")
+    if loop_sz > 64:
+        errors.append(f"__wrap__Z4loopv stack frame {loop_sz} B exceeds 64 B limit!")
+
+max_wrap = ("", 0)
+max_custom = ("", 0)
+for fn, sz in frames.items():
+    if fn.startswith("__wrap_"):
+        if sz > max_wrap[1]:
+            max_wrap = (fn, sz)
+        if sz > 256:
+            errors.append(f"Wrapper {fn} stack frame {sz} B exceeds 256 B limit!")
+    if fn in custom_syms:
+        if sz > max_custom[1]:
+            max_custom = (fn, sz)
+        if sz > 1536:
+            errors.append(f"Custom function {fn} stack frame {sz} B exceeds 1536 B limit!")
+
+print(f"  [stack] max __wrap_*         : {max_wrap[1]:4d} B ({max_wrap[0]}, limit 256 B)")
+print(f"  [stack] max custom func      : {max_custom[1]:4d} B ({max_custom[0]}, limit 1536 B)")
+
+# 3. Static DRAM budget (.dram0.data + .dram0.bss)
+sz_out = subprocess.check_output([size_bin, "-A", elf], text=True)
+dram_data = dram_bss = 0
+for line in sz_out.splitlines():
+    parts = line.split()
+    if len(parts) >= 2:
+        if parts[0] == ".dram0.data":
+            dram_data = int(parts[1])
+        elif parts[0] == ".dram0.bss":
+            dram_bss = int(parts[1])
+dram_total = dram_data + dram_bss
+print(f"  [dram]  data+bss             : {dram_total:5d} B (data={dram_data}, bss={dram_bss}, limit 96000 B)")
+if dram_total > 96000:
+    errors.append(f"Static DRAM {dram_total} B exceeds 96000 B budget!")
+
+# 4. Verify every -Wl,--wrap=<sym> in build_zh_cn_ws.sh is actually linked (non-GC'd)
+build_sh = open(os.path.join(kit, "build_zh_cn_ws.sh"), encoding="utf-8").read()
+elf_nm = subprocess.check_output([nm, elf], text=True)
+linked_text = set()
+for line in elf_nm.splitlines():
+    parts = line.split()
+    if len(parts) >= 3 and parts[1] in ("T", "t") and int(parts[0], 16) != 0:
+        linked_text.add(parts[2])
+
+wraps = sorted(set(re.findall(r"-Wl,--wrap=([A-Za-z0-9_]+)", build_sh)))
+for sym in wraps:
+    wname = "__wrap_" + sym
+    if wname not in linked_text:
+        errors.append(f"Dead/GC'd wrapper in build_zh_cn_ws.sh: {wname} is NOT linked in firmware.elf!")
+print(f"  [wrap]  active wrappers      : {len(wraps)}/{len(wraps)} linked ({', '.join(wraps)})")
+
+if errors:
+    for e in errors:
+        print(f"FAIL: {e}", file=sys.stderr)
+    sys.exit(1)
+print("  ELF stack/DRAM/wrap gates PASS!")
+PYEOF
+
+echo "============================================================"
+echo "[6/6] Final Release Manifest (Sizes & SHA-256)"
 echo "============================================================"
 for f in "$BIN_PURE" "$BIN_WS"; do
     SZ=$(stat -f%z "$f")
